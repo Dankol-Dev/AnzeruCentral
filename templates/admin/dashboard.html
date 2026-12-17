@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Admin · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><h1 class="h2 fw-bold mb-0">Admin dashboard</h1></div><a class="btn btn-outline-secondary" href="{{ url_for('learn.dashboard') }}">Student view</a></div>
+  <div class="row g-3 mb-4">
+    {% for label, value, icon in [('Learning tracks', track_count, 'bi-collection'), ('Subjects', subject_count, 'bi-journals'), ('Students', student_count, 'bi-people')] %}
+    <div class="col-md-4"><div class="stat-card"><span class="stat-icon"><i class="bi {{ icon }}"></i></span><div><div class="small text-muted">{{ label }}</div><div class="h3 fw-bold mb-0">{{ value }}</div></div></div></div>
+    {% endfor %}
+  </div>
+  <div class="row g-3 mb-4">
+    {% for kind, title, icon in [('tracks','Tracks','bi-collection'),('subjects','Subjects','bi-journals'),('modules','Modules','bi-folder2-open'),('lessons','Lessons','bi-play-circle'),('sessions','Live schedules','bi-camera-video'),('uploads','Media uploads','bi-cloud-arrow-up'),('students','Students & plans','bi-person-vcard')] %}
+    <div class="col-sm-6 col-lg-3"><a class="admin-link-card" href="{{ url_for('admin.content', kind=kind) if kind in ['tracks','subjects','modules','lessons'] else url_for('admin.' + kind) }}"><i class="bi {{ icon }}"></i><span>{{ title }}</span><i class="bi bi-arrow-up-right ms-auto"></i></a></div>
+    {% endfor %}
+  </div>
+  {% for kind, label, rows in [('tracks','Tracks',tracks),('subjects','Subjects',subjects),('modules','Modules',modules),('lessons','Lessons',lessons)] %}
+  <section class="admin-table-card mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 fw-bold mb-0">{{ label }}</h2><a href="{{ url_for('admin.content', kind=kind) }}">Manage</a></div>
+    {% if rows %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Name</th><th>Details</th><th></th></tr></thead><tbody>
+      {% for row in rows %}<tr><td class="fw-semibold">{{ row.name if kind in ['tracks','subjects'] else row.title }}</td><td class="text-muted small">{% if kind == 'subjects' %}{{ row.track.name }}{% elif kind == 'modules' %}{{ row.subject.name }}{% elif kind == 'lessons' %}{{ row.module.subject.name }} · {{ row.module.title }}{% else %}{{ row.subjects|length }} subjects{% endif %}</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.content', kind=kind, item_id=row.id) }}">Edit</a></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="text-muted mb-0">No content has been added.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

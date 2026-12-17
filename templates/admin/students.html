@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Students · Admin{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5"><a href="{{ url_for('admin.dashboard') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Admin</a><h1 class="h2 fw-bold mt-2 mb-4">Students & subscriptions</h1>
+  <div class="admin-table-card mb-4"><h2 class="h5 fw-bold">Activate or extend a subscription</h2><form method="post" class="row g-3 align-items-end">{{ form.hidden_tag() }}<div class="col-md-7">{{ form.user_id.label(class="form-label") }}{{ form.user_id(class="form-select") }}</div><div class="col-md-3">{{ form.days.label(class="form-label") }}{{ form.days(class="form-control", type="number", min="1") }}</div><div class="col-md-2">{{ form.submit(class="btn btn-primary w-100") }}</div></form></div>
+  <div class="admin-table-card"><h2 class="h5 fw-bold mb-3">Registered students</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Student</th><th>Interests</th><th>Status</th><th>Trial ends</th></tr></thead><tbody>
+  {% for student in users %}<tr><td>{{ student.name }}<div class="small text-muted">{{ student.email or student.phone_number or "No contact" }}</div></td><td>{% for interest in student.interests %}<span class="badge text-bg-light me-1">{{ interest.name }}</span>{% else %}<span class="text-muted small">None selected</span>{% endfor %}</td><td>{% if student.has_active_subscription %}<span class="badge text-bg-success">ACTIVE</span>{% else %}<span class="badge text-bg-secondary">{{ student.subscription_status }}</span>{% endif %}</td><td>{{ student.trial_ends_at|local_datetime }}</td></tr>
+  {% else %}<tr><td colspan="4" class="text-center text-muted py-4">No students registered yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endblock %}

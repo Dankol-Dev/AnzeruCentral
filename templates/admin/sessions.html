@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Live classes · Admin{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5"><a href="{{ url_for('admin.dashboard') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Admin</a><h1 class="h2 fw-bold mt-2 mb-4">Live tutoring schedule</h1>
+  <div class="row g-4"><div class="col-lg-5"><div class="admin-table-card"><h2 class="h5 fw-bold">Schedule a class</h2><form method="post">{{ form.hidden_tag() }}
+    {% for field in [form.subject_id, form.title, form.starts_at, form.tutor_name, form.meeting_url] %}<div class="mb-3">{{ field.label(class="form-label") }}{{ field(class="form-control" if field.name != 'subject_id' else "form-select") }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    {{ form.submit(class="btn btn-primary") }}</form></div></div>
+  <div class="col-lg-7"><div class="admin-table-card"><h2 class="h5 fw-bold mb-3">Scheduled sessions</h2>{% if sessions %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Class</th><th>Subject</th><th>Date</th><th></th></tr></thead><tbody>{% for session in sessions %}<tr><td>{{ session.title }}<div class="small text-muted">{{ session.tutor_name }}</div></td><td>{{ session.subject.name }}</td><td>{{ session.starts_at|local_datetime }}</td><td><form method="post" action="{{ url_for('admin.delete_session', session_id=session.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="text-secondary">No classes scheduled.</p>{% endif %}</div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Manage {{ kind }} · Admin{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex justify-content-between align-items-center mb-4"><div><a href="{{ url_for('admin.dashboard') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Admin</a><h1 class="h2 fw-bold mt-2">Manage {{ kind }}</h1></div></div>
+  <div class="row g-4">
+    <div class="col-lg-5"><div class="admin-table-card"><h2 class="h5 fw-bold mb-3">{{ 'Edit' if item else 'Add' }} {{ label }}</h2>
+      <form method="post">{{ form.hidden_tag() }}
+        <div class="mb-3">{{ form.name.label(class="form-label") }}{{ form.name(class="form-control") }}{% for error in form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        {% if kind in ['tracks','subjects','lessons'] %}<div class="mb-3">{{ form.slug.label(class="form-label") }}{{ form.slug(class="form-control", placeholder="generated-from-name") }}</div>{% endif %}
+        {% if kind != 'tracks' %}<div class="mb-3">{{ form.parent_id.label(class="form-label") }}{{ form.parent_id(class="form-select") }}{% for error in form.parent_id.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endif %}
+        {% if kind in ['tracks','subjects'] %}<div class="mb-3">{{ form.description.label(class="form-label") }}{{ form.description(class="form-control", rows="3") }}</div><div class="form-check mb-3">{{ form.supports_live_tutoring(class="form-check-input") }}{{ form.supports_live_tutoring.label(class="form-check-label") }}</div>{% endif %}
+        {% if kind == 'subjects' %}
+        <div class="mb-3">{{ form.image_url.label(class="form-label") }}{{ form.image_url(class="form-control", placeholder="https://images.unsplash.com/...") }}</div>
+        <div class="mb-3">{{ form.icon_class.label(class="form-label") }}{{ form.icon_class(class="form-control", placeholder="bi-book-half") }}</div>
+        {% endif %}
+        {% if kind in ['modules','lessons'] %}<div class="mb-3">{{ form.position.label(class="form-label") }}{{ form.position(class="form-control", type="number", min="1") }}</div>{% endif %}
+        {% if kind == 'lessons' %}
+        <div class="mb-3">{{ form.estimated_duration_minutes.label(class="form-label") }}{{ form.estimated_duration_minutes(class="form-control", type="number", min="1", max="600") }}{% for error in form.estimated_duration_minutes.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        <div class="mb-3">{{ form.content.label(class="form-label") }}{{ form.content(class="form-control font-monospace", rows="12") }}<div class="form-text">Trusted HTML only.</div></div>
+        <div class="mb-3">{{ form.video_url.label(class="form-label") }}{{ form.video_url(class="form-control", placeholder="https://www.youtube.com/embed/...") }}</div>
+        <div class="mb-3">{{ form.notes_url.label(class="form-label") }}{{ form.notes_url(class="form-control", placeholder="/static/uploads/notes.pdf") }}</div>
+        <div class="mb-3">{{ form.diagram_url.label(class="form-label") }}{{ form.diagram_url(class="form-control", placeholder="/static/uploads/diagram.png") }}</div>
+        <div class="mb-3">{{ form.audio_url.label(class="form-label") }}{{ form.audio_url(class="form-control", placeholder="/static/uploads/pronunciation.mp3") }}</div>
+        <div class="mb-3">{{ form.quiz_question.label(class="form-label") }}{{ form.quiz_question(class="form-control") }}</div>
+        <div class="mb-3">{{ form.quiz_answer.label(class="form-label") }}{{ form.quiz_answer(class="form-control") }}</div>
+        {% endif %}
+        {{ form.submit(class="btn btn-primary") }}
+        {% if item %}<button class="btn btn-outline-danger ms-2" name="action" value="delete" formnovalidate onclick="return confirm('Delete this {{ label }} and its nested content?')">Delete</button>{% endif %}
+      </form>
+    </div></div>
+    <div class="col-lg-7"><div class="admin-table-card"><h2 class="h5 fw-bold mb-3">Existing {{ kind }}</h2>
+      {% if rows %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Name</th><th>Parent / status</th><th></th></tr></thead><tbody>
+      {% for row in rows %}<tr><td>{{ row.name if kind in ['tracks','subjects'] else row.title }}</td><td class="text-muted small">{% if kind == 'subjects' %}{{ row.track.name }}{% elif kind == 'modules' %}{{ row.subject.name }}{% elif kind == 'lessons' %}{{ row.module.subject.name }} · {{ row.module.title }}{% elif kind == 'tracks' %}{% if row.supports_live_tutoring %}Live tutoring{% else %}Self-paced{% endif %}{% endif %}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.content', kind=kind, item_id=row.id) }}">Edit</a></td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<p class="text-secondary mb-0">Nothing here yet.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

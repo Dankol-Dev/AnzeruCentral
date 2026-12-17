@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Media library · Admin{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5"><a href="{{ url_for('admin.dashboard') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Admin</a><h1 class="h2 fw-bold mt-2 mb-4">Media library</h1>
+  <div class="row g-4"><div class="col-lg-5"><div class="admin-table-card"><h2 class="h5 fw-bold">Upload file</h2><p class="small text-secondary">PDF/DOCX · PNG/JPG/SVG · MP4 · MP3</p><form method="post" enctype="multipart/form-data">{{ form.hidden_tag() }}
+    {% for field in [form.title, form.category, form.file] %}<div class="mb-3">{{ field.label(class="form-label") }}{{ field(class="form-select" if field.name == 'category' else "form-control") }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    {{ form.submit(class="btn btn-primary") }}</form></div></div>
+  <div class="col-lg-7">
+    <h2 class="h5 fw-bold mb-3">Uploaded resources</h2>
+    {% if assets %}
+    <div class="row g-3">
+      {% for asset in assets %}
+      {% set icon = {'videos': 'bi-play-circle-fill', 'notes': 'bi-file-earmark-text', 'diagrams': 'bi-image', 'audio': 'bi-volume-up-fill'}.get(asset.category, 'bi-file-earmark') %}
+      <div class="col-sm-6">
+        <a class="media-tile" href="{{ url_for('static', filename='uploads/' ~ asset.filename) }}">
+          <div class="media-tile-preview {% if asset.category == 'videos' %}media-tile-preview-video{% endif %}">
+            <i class="bi {{ icon }}" aria-hidden="true"></i>
+            {% if asset.category == 'videos' %}<span>Video</span>{% endif %}
+          </div>
+          <div class="media-tile-body">
+            <h3 class="h6 fw-bold mb-2">{{ asset.title }}</h3>
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span class="badge text-bg-light">{{ asset.category }}</span>
+              <span class="small text-primary">Open in this tab <i class="bi bi-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="admin-table-card"><p class="text-secondary mb-0">No uploads yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

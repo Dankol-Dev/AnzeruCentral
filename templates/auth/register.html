@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create your account · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container-fluid auth-page px-0">
+  <div class="row g-0 min-vh-75">
+    <div class="col-lg-5 d-none d-lg-flex"><div class="auth-banner bg-auth-study"><span class="auth-kicker">ANZERU CENTRAL</span><h2>Start learning</h2></div></div>
+    <div class="col-lg-7 d-flex align-items-center justify-content-center px-3 py-5">
+    <div class="col-12 col-xl-10">
+      <div class="form-card">
+        <div class="text-center mb-4"><span class="form-icon"><i class="bi bi-mortarboard"></i></span><h1 class="h2 fw-bold mt-3">Create your account</h1><p class="text-secondary">Choose your subjects.</p></div>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ form.name.label(class="form-label fw-semibold") }}{{ form.name(class="form-control form-control-lg", placeholder="Your name") }}{% for error in form.name.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>
+            <div class="col-md-6">
+              {{ form.email.label(class="form-label fw-semibold") }}<span class="small text-muted"> optional with a phone number</span>
+              {{ form.email(class="form-control form-control-lg", placeholder="you@example.com", autocomplete="email") }}
+              {% for error in form.email.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.phone_country_code.label(class="form-label fw-semibold") }}
+              {{ form.phone_country_code(class="form-select form-select-lg") }}
+              {% for error in form.phone_country_code.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.phone_number.label(class="form-label fw-semibold") }}
+              {{ form.phone_number(class="form-control form-control-lg", type="tel", inputmode="tel", placeholder="0991234567", autocomplete="tel-national") }}
+              {% for error in form.phone_number.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">{{ form.password.label(class="form-label fw-semibold") }}{{ form.password(class="form-control form-control-lg", placeholder="At least 8 characters") }}{% for error in form.password.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>
+            <div class="col-md-6">{{ form.confirm_password.label(class="form-label fw-semibold") }}{{ form.confirm_password(class="form-control form-control-lg") }}{% for error in form.confirm_password.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>
+          </div>
+          <div class="small text-muted mt-2">Malawi, Zambia, South Africa, and Mozambique numbers are supported.</div>
+          <div class="mt-4">
+            <div class="d-flex justify-content-between"><label class="form-label fw-semibold">What would you like to learn?</label><span class="small text-muted">Select one or more</span></div>
+            {% for error in form.interests.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+            <div class="interest-grid">
+              {% for value, label in form.interests.choices %}
+              <label class="interest-option"><input class="form-check-input" type="checkbox" name="{{ form.interests.name }}" value="{{ value }}" {% if value|string in form.interests.data|map('string')|list %}checked{% endif %}><span>{{ label }}</span></label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="d-grid mt-4">{{ form.submit(class="btn btn-primary btn-lg") }}</div>
+          <p class="small text-center text-muted mt-3 mb-0">Includes a 7-day free trial.</p>
+        </form>
+        <div class="text-center mt-4">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

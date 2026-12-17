@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Upgrade your learning · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container py-5"><div class="row justify-content-center"><div class="col-lg-8 col-xl-7">
+  <div class="paywall-card text-center">
+    <span class="paywall-icon"><i class="bi bi-unlock"></i></span>
+    <h1 class="h2 fw-bold mt-2">Your free trial has ended</h1>
+    <p class="text-secondary lead">Upgrade for full access{% if subject %} to {{ subject.name }}{% endif %}.</p>
+    <div class="row g-3 text-start my-4">
+      <div class="col-md-4"><div class="upgrade-feature"><i class="bi bi-infinity"></i><strong>All lessons</strong></div></div>
+      <div class="col-md-4"><div class="upgrade-feature"><i class="bi bi-journal-richtext"></i><strong>Study resources</strong></div></div>
+      <div class="col-md-4"><div class="upgrade-feature"><i class="bi bi-camera-video"></i><strong>Live classes</strong></div></div>
+    </div>
+    <p class="small text-muted mt-4 mb-0">Choose a plan to continue your studies.</p>
+    <a href="{{ url_for('learn.subscribe') }}" class="btn btn-primary mt-3">View subscription plans</a>
+    <a href="{{ url_for('learn.dashboard') }}" class="btn btn-link mt-3">Dashboard</a>
+  </div>
+</div></div></div>
+{% endblock %}

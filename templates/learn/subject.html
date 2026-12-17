@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title if lesson else subject.name }} · Anzeru Central{% endblock %}
+{% block head %}<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">{% endblock %}
+{% block content %}
+{% if not lesson %}
+<div class="container py-5"><div class="empty-state"><i class="bi bi-journal-text"></i><h1 class="h3 mt-3">{{ subject.name }}</h1><p class="text-secondary">Lessons coming soon.</p><a href="{{ url_for('learn.dashboard') }}" class="btn btn-outline-primary">Dashboard</a></div></div>
+{% else %}
+<div class="mode-banner container-fluid px-lg-4 py-3">
+  <div class="mode-card">
+    <div class="d-flex align-items-center gap-3"><span class="mode-icon"><i class="bi bi-book-half"></i></span><div><strong>Self-paced study</strong></div></div>
+    {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#liveClasses"><i class="bi bi-camera-video me-1"></i>Live tutoring <span class="badge bg-primary ms-1">{{ sessions|length }}</span></button>
+      <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#bookingModal"><i class="bi bi-calendar-plus me-1"></i>Book 1-on-1</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+  <div class="collapse mt-2" id="liveClasses"><div class="mode-card live-list">
+    {% for live in sessions %}<div class="live-session"><div><strong>{{ live.title }}</strong><div class="small text-muted">{{ live.starts_at|local_datetime }} · {{ live.tutor_name }}</div></div><a class="btn btn-sm btn-outline-secondary" href="{{ live.meeting_url }}" target="_blank" rel="noopener">Join class</a></div>
+    {% else %}<p class="mb-0 small text-muted">No upcoming classes.</p>{% endfor %}
+  </div></div>
+  {% endif %}
+</div>
+<div class="learning-layout container-fluid px-lg-4">
+  <aside class="lesson-sidebar d-none d-lg-block">
+    <div class="sidebar-title"><div class="small text-muted">{{ subject.track.name }}</div><h2 class="h5 fw-bold">{{ subject.name }}</h2><div class="progress lesson-progress"><div class="progress-bar" style="width:{{ (current_user.completed_lessons|length / (lessons|length or 1) * 100)|round|int }}%"></div></div></div>
+    {% for module_item in subject.modules %}
+    <div class="module-title">{{ module_item.title }}</div>
+    {% for lesson_link in module_item.lessons %}
+    {% set locked = not current_user.has_active_subscription and current_user.trial_expired and lesson_link not in lessons[:2] %}
+    <a class="lesson-link {% if lesson_link.id == lesson.id %}active{% endif %} {% if locked %}locked{% endif %}" href="{% if locked %}{{ url_for('learn.subscribe') }}{% else %}{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=lesson_link.id) }}{% endif %}">
+      {% if lesson_link in current_user.completed_lessons %}<i class="bi bi-check-circle-fill text-success"></i>{% elif locked %}<i class="bi bi-lock-fill"></i>{% else %}<i class="bi bi-play-circle"></i>{% endif %}
+      <span>{{ lesson_link.title }}</span>
+    </a>
+    {% endfor %}
+    {% endfor %}
+  </aside>
+  <div class="lesson-mobile-nav d-lg-none mb-3">
+    <button class="btn btn-outline-secondary w-100 text-start" data-bs-toggle="offcanvas" data-bs-target="#lessonMenu"><i class="bi bi-list me-2"></i>{{ subject.name }} · Course contents</button>
+  </div>
+  <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="lessonMenu"><div class="offcanvas-header"><h2 class="h5">{{ subject.name }}</h2><button class="btn-close" data-bs-dismiss="offcanvas"></button></div><div class="offcanvas-body p-0">
+    {% for module_item in subject.modules %}<div class="module-title">{{ module_item.title }}</div>{% for lesson_link in module_item.lessons %}<a class="lesson-link {% if lesson_link.id == lesson.id %}active{% endif %}" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=lesson_link.id) }}"><i class="bi bi-play-circle"></i><span>{{ lesson_link.title }}</span></a>{% endfor %}{% endfor %}
+  </div></div>
+  <article id="lesson-content" class="lesson-content">
+    <div class="d-flex justify-content-between align-items-center mb-3"><span class="small text-muted">{{ lesson.module.title }} <i class="bi bi-chevron-right mx-1"></i> Lesson {{ lesson.position }}</span><span class="small text-muted">{{ lesson_index + 1 if lesson_index is defined else "" }}{% if lessons %} / {{ lessons|length }}{% endif %}</span></div>
+    <div class="lesson-pager mb-4">
+      {% if previous_lesson %}<a class="btn btn-outline-secondary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=previous_lesson.id) }}"><i class="bi bi-arrow-left me-1"></i>Previous</a>{% else %}<span></span>{% endif %}
+      {% if next_lesson %}<a class="btn btn-primary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=next_lesson.id) }}">Next lesson<i class="bi bi-arrow-right ms-2"></i></a>{% endif %}
+    </div>
+    <h1 class="display-6 fw-bold">{{ lesson.title }}</h1>
+    <div class="lesson-body mt-4">{{ lesson.content|safe }}</div>
+    {% if lesson.video_url %}
+    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold"><i class="bi bi-play-btn text-primary me-2"></i>Video</h2>
+      {% if lesson.video_url.lower().endswith('.mp4') %}<video class="w-100 rounded" controls preload="metadata"><source src="{{ lesson.video_url }}" type="video/mp4">Your browser does not support video playback.</video>
+      {% else %}<div class="ratio ratio-16x9 rounded overflow-hidden"><iframe src="{{ lesson.video_url }}" title="Lesson video" allowfullscreen loading="lazy"></iframe></div>{% endif %}
+    </section>
+    {% endif %}
+    {% if lesson.notes_url %}
+    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>Lesson notes</h2>
+      {% if lesson.notes_url.lower().endswith('.pdf') %}<div class="ratio ratio-4x3 mb-3"><iframe src="{{ lesson.notes_url }}" title="PDF lesson notes" loading="lazy"></iframe></div>{% endif %}
+      <a class="btn btn-outline-primary" href="{{ lesson.notes_url }}" target="_blank" rel="noopener">View or download notes <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+    </section>
+    {% endif %}
+    {% if lesson.diagram_url %}
+    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold">Diagram</h2><img class="lesson-diagram" src="{{ lesson.diagram_url }}" alt="Lesson diagram" loading="lazy" data-bs-toggle="modal" data-bs-target="#diagramModal"></section>
+    {% endif %}
+    {% if lesson.audio_url %}
+    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold"><i class="bi bi-volume-up text-primary me-2"></i>Audio</h2><audio class="w-100" controls preload="none"><source src="{{ lesson.audio_url }}" type="audio/mpeg">Your browser does not support audio playback.</audio></section>
+    {% endif %}
+    {% if lesson.quiz_question %}
+    <section class="quiz-card mt-5"><div class="d-flex align-items-center gap-2 mb-2"><span class="quiz-icon"><i class="bi bi-patch-question"></i></span><h2 class="h5 fw-bold mb-0">Quick quiz</h2></div><p>{{ lesson.quiz_question }}</p><form method="post">{{ quiz_form.hidden_tag() }}<div class="input-group"><input class="form-control" name="answer" placeholder="Answer" required><button class="btn btn-primary" type="submit">Check</button></div></form></section>
+    {% endif %}
+    <div class="lesson-complete mt-4">
+      {% if lesson in current_user.completed_lessons %}<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Completed</span>{% else %}<form method="post" action="{{ url_for('learn.complete_lesson', subject_slug=subject.slug, lesson_id=lesson.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-success"><i class="bi bi-check2 me-1"></i>Mark as complete</button></form>{% endif %}
+    </div>
+    <div class="lesson-pager mt-4 pt-3 border-top">
+      {% if previous_lesson %}<a class="btn btn-outline-secondary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=previous_lesson.id) }}"><i class="bi bi-arrow-left me-1"></i>Previous</a>{% else %}<span></span>{% endif %}
+      {% if next_lesson %}<a class="btn btn-primary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=next_lesson.id) }}">Next lesson<i class="bi bi-arrow-right ms-2"></i></a>{% endif %}
+    </div>
+  </article>
+</div>
+{% if lesson.diagram_url %}<div class="modal fade" id="diagramModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Lesson diagram</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body text-center"><img class="img-fluid" src="{{ lesson.diagram_url }}" alt="Enlarged lesson diagram" loading="lazy"></div></div></div></div>{% endif %}
+{% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+<div class="modal fade" id="bookingModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Book a 1-on-1 session</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><a class="btn btn-primary w-100" href="mailto:support@anzerucentral.mw?subject=1-on-1%20tutoring%20request">Request a {{ subject.name }} session</a><p class="small text-muted mt-3 mb-0">Request only; not a confirmed booking.</p></div></div></div></div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script><script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>{% endblock %}

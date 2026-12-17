@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Log in · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container-fluid auth-page px-0"><div class="row g-0 min-vh-75">
+  <div class="col-lg-5 d-none d-lg-flex"><div class="auth-banner bg-auth-study"><span class="auth-kicker">ANZERU CENTRAL</span><h2>Welcome back</h2></div></div>
+  <div class="col-lg-7 d-flex align-items-center justify-content-center px-3 py-5">
+  <div class="col-md-8 col-xl-6">
+  <div class="form-card">
+    <div class="text-center mb-4"><span class="form-icon"><i class="bi bi-person-lock"></i></span><h1 class="h2 fw-bold mt-3">Log in</h1></div>
+    <form method="post">{{ form.hidden_tag() }}
+      <div class="mb-3">
+        {{ form.identifier.label(class="form-label fw-semibold") }}
+        {{ form.identifier(class="form-control form-control-lg", placeholder="you@example.com or 0991234567", autocomplete="username") }}
+        {% for error in form.identifier.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        {{ form.phone_country_code.label(class="form-label fw-semibold") }}
+        {{ form.phone_country_code(class="form-select form-select-lg") }}
+        {% for error in form.phone_country_code.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="mb-4">{{ form.password.label(class="form-label fw-semibold") }}{{ form.password(class="form-control form-control-lg") }}{% for error in form.password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+      <div class="d-grid">{{ form.submit(class="btn btn-primary btn-lg") }}</div>
+    </form>
+    <p class="text-center mt-4 mb-0">New here? <a href="{{ url_for('auth.register') }}">Sign up</a></p>
+  </div>
+</div></div></div></div>
+{% endblock %}

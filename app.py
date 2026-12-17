@@ -1,0 +1,71 @@
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from flask import Flask
+from extensions import csrf, db, login_manager
+
+
+def create_app(test_config=None):
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_mapping(
+        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-change-this-secret"),
+        SQLALCHEMY_DATABASE_URI=os.environ.get(
+            "DATABASE_URL",
+            "sqlite:///" + str(Path(app.instance_path) / "anzeru_central.db"),
+        ),
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        MAX_CONTENT_LENGTH=64 * 1024 * 1024,
+        UPLOAD_FOLDER=str(Path(app.static_folder) / "uploads"),
+        CONTACT_WHATSAPP_URL=os.environ.get("CONTACT_WHATSAPP_URL", "").strip(),
+        CONTACT_FACEBOOK_URL=os.environ.get("CONTACT_FACEBOOK_URL", "").strip(),
+        CONTACT_EMAIL=os.environ.get("CONTACT_EMAIL", "anzerucentralmw@gmail.com").strip(),
+        CONTACT_TELEGRAM_URL=os.environ.get("CONTACT_TELEGRAM_URL", "").strip(),
+        CONTACT_CALL_NUMBER=os.environ.get("CONTACT_CALL_NUMBER", "").strip(),
+    )
+    if test_config:
+        app.config.update(test_config)
+
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    db.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message_category = "info"
+    csrf.init_app(app)
+
+    from models import User
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
+
+    from blueprints.auth import auth_bp
+    from blueprints.learn import learn_bp
+    from blueprints.admin import admin_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(learn_bp)
+    app.register_blueprint(admin_bp, url_prefix="/admin")
+
+    @app.template_filter("local_datetime")
+    def local_datetime(value):
+        if not value:
+            return ""
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone().strftime("%d %b %Y, %H:%M")
+
+    @app.context_processor
+    def inject_now():
+        from models import Track
+
+        return {"now": datetime.now(timezone.utc), "Track": Track}
+
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

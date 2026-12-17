@@ -1,0 +1,35 @@
+{% macro subject_card(subject) -%}
+{% set totals = namespace(lessons=0, minutes=0) %}
+{% for module in subject.modules %}
+  {% for lesson in module.lessons %}
+    {% set totals.lessons = totals.lessons + 1 %}
+    {% set totals.minutes = totals.minutes + lesson.estimated_duration_minutes %}
+  {% endfor %}
+{% endfor %}
+<a class="subject-card card h-100 text-decoration-none" href="{{ url_for('learn.subject', subject_slug=subject.slug) }}">
+  <div class="subject-card-img subject-card-img-{{ subject.track.slug }}">
+    <span class="subject-card-fallback" aria-hidden="true"><i class="bi {{ subject.icon_class or 'bi-journal-text' }}"></i></span>
+    {% if subject.image_url %}
+    <img src="{{ subject.image_url }}" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <h3 class="h5 text-dark">{{ subject.name }}</h3>
+    <div class="subject-card-meta">
+      <div class="subject-card-facts">
+        <span class="subject-card-time">
+          <i class="bi bi-clock" aria-hidden="true"></i>
+          {% set hours = totals.minutes // 60 %}
+          {% set minutes = totals.minutes % 60 %}
+          {% if hours %}{{ hours }}h{% if minutes %} {{ minutes }}m{% endif %}{% else %}{{ minutes }}m{% endif %}
+        </span>
+        <span>{{ totals.lessons }} lessons</span>
+      </div>
+      <div class="subject-card-modes">
+        <span>Self-paced</span>
+        {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}<span>Live</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</a>
+{%- endmacro %}

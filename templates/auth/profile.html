@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Profile settings · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <h1 class="h2 fw-bold mb-4">Profile settings</h1>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <section class="form-card">
+        <h2 class="h5 fw-bold mb-4">Personal details</h2>
+        <form method="post" enctype="multipart/form-data">
+          {{ profile_form.hidden_tag() }}
+          <input type="hidden" name="action" value="profile">
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <img id="avatarPreview" class="profile-avatar" src="{{ current_user.avatar_url or '' }}" alt="Profile picture preview" {% if not current_user.avatar_url %}hidden{% endif %}>
+            <div id="avatarFallback" class="profile-avatar-fallback" {% if current_user.avatar_url %}hidden{% endif %}>{{ current_user.name[:1]|upper }}</div>
+            <div class="flex-grow-1">
+              {{ profile_form.avatar.label(class="form-label fw-semibold") }}
+              {{ profile_form.avatar(class="form-control", id="avatarUpload", accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp") }}
+              <div class="form-text">JPG, PNG, or WebP · up to 2 MB</div>
+              {% for error in profile_form.avatar.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+              <div id="avatarClientError" class="text-danger small mt-1" role="alert"></div>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              {{ profile_form.name.label(class="form-label fw-semibold") }}
+              {{ profile_form.name(class="form-control", autocomplete="name") }}
+              {% for error in profile_form.name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ profile_form.email.label(class="form-label fw-semibold") }}
+              {{ profile_form.email(class="form-control", autocomplete="email") }}
+              {% for error in profile_form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-5">
+              {{ profile_form.phone_country_code.label(class="form-label fw-semibold") }}
+              {{ profile_form.phone_country_code(class="form-select") }}
+              {% for error in profile_form.phone_country_code.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-7">
+              {{ profile_form.phone_number.label(class="form-label fw-semibold") }}
+              {{ profile_form.phone_number(class="form-control", type="tel", inputmode="tel", autocomplete="tel-national") }}
+              {% for error in profile_form.phone_number.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-12">
+              {{ profile_form.bio.label(class="form-label fw-semibold") }}
+              {{ profile_form.bio(class="form-control", maxlength="150", placeholder="Optional") }}
+              {% for error in profile_form.bio.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+          <div class="mt-4">
+            <div class="d-flex justify-content-between align-items-center">
+              {{ profile_form.interests.label(class="form-label fw-semibold") }}
+              <span class="small text-muted">Select one or more</span>
+            </div>
+            {% for error in profile_form.interests.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+            <div class="interest-grid">
+              {% for value, label in profile_form.interests.choices %}
+              <label class="interest-option">
+                <input class="form-check-input" type="checkbox" name="{{ profile_form.interests.name }}" value="{{ value }}" {% if value in profile_form.interests.data %}checked{% endif %}>
+                <span>{{ label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-4">{{ profile_form.submit(class="btn btn-primary") }}</div>
+        </form>
+      </section>
+
+      <section class="form-card mt-4">
+        <h2 class="h5 fw-bold mb-3">Change password</h2>
+        <form method="post">
+          {{ password_form.hidden_tag() }}
+          <input type="hidden" name="action" value="password">
+          <div class="row g-3">
+            <div class="col-md-4">
+              {{ password_form.current_password.label(class="form-label fw-semibold") }}
+              {{ password_form.current_password(class="form-control", autocomplete="current-password") }}
+              {% for error in password_form.current_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              {{ password_form.new_password.label(class="form-label fw-semibold") }}
+              {{ password_form.new_password(class="form-control", autocomplete="new-password") }}
+              {% for error in password_form.new_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              {{ password_form.confirm_new_password.label(class="form-label fw-semibold") }}
+              {{ password_form.confirm_new_password(class="form-control", autocomplete="new-password") }}
+              {% for error in password_form.confirm_new_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-3">{{ password_form.submit(class="btn btn-outline-primary") }}</div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="col-lg-4">
+      <section class="profile-status-card">
+        <h2 class="h5 fw-bold">Subscription</h2>
+        {% if current_user.has_active_subscription %}
+        <span class="badge text-bg-success">Pro Member</span>
+        <a class="btn btn-outline-primary w-100 mt-3" href="mailto:support@anzerucentral.mw?subject=Manage%20subscription">Manage subscription</a>
+        {% else %}
+        <p class="mb-3">{{ current_user.trial_days_remaining }} free trial days remaining</p>
+        <a class="btn btn-outline-primary w-100 mt-3" href="{{ url_for('learn.subscribe') }}">Manage or renew</a>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const avatarUpload = document.getElementById("avatarUpload");
+  const avatarPreview = document.getElementById("avatarPreview");
+  const avatarFallback = document.getElementById("avatarFallback");
+  const avatarClientError = document.getElementById("avatarClientError");
+
+  avatarUpload.addEventListener("change", () => {
+    const file = avatarUpload.files[0];
+    avatarClientError.textContent = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      avatarClientError.textContent = "Profile pictures must be no larger than 2 MB.";
+      avatarUpload.value = "";
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      avatarClientError.textContent = "Choose a JPG, PNG, or WebP image.";
+      avatarUpload.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      avatarPreview.src = reader.result;
+      avatarPreview.hidden = false;
+      avatarFallback.hidden = true;
+    });
+    reader.addEventListener("error", () => {
+      avatarClientError.textContent = "The selected image could not be previewed.";
+    });
+    reader.readAsDataURL(file);
+  });
+</script>
+{% endblock %}

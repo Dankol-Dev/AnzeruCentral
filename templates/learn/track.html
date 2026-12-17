@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros/subject_cards.html" import subject_card %}
+{% block title %}{{ track.name }} · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="track-heading p-4 p-lg-5 mb-4 {% if track.slug == 'secondary-school' %}bg-track-secondary pattern-grid-light{% elif track.slug == 'computer-skills' %}bg-track-computer{% else %}bg-track-languages{% endif %}">
+    <h1 class="display-6 fw-bold">{{ track.name }}</h1><p class="lead mb-0">{{ track.description }}</p>
+    {% if track.supports_live_tutoring %}<span class="badge text-bg-light mt-3"><i class="bi bi-camera-video me-1"></i>Self-paced + live tutoring</span>{% else %}<span class="badge text-bg-light mt-3"><i class="bi bi-book me-1"></i>Self-paced study</span>{% endif %}
+  </div>
+  <div class="row g-3">
+    {% for subject_item in track.subjects %}
+    <div class="col-sm-6 col-lg-4">{{ subject_card(subject_item) }}</div>
+    {% endfor %}
+  </div>
+  {% if not current_user.is_authenticated %}<div class="mt-4"><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Sign up</a></div>{% endif %}
+</div>
+{% endblock %}
