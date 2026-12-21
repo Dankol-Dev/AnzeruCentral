@@ -9,12 +9,12 @@
     <div class="row justify-content-center">
       <div class="col-lg-8 text-center mx-auto">
         <h1 class="display-4 fw-bold">Learn <span class="text-primary">your way.</span></h1>
-        <p class="lead text-secondary mt-3">Malawian school subjects, digital skills and local languages.</p>
+        <p class="lead text-secondary mt-3">Secondary education, digital skills and local languages.</p>
         <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
           <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Start free <i class="bi bi-arrow-right ms-2"></i></a>
           <a href="#tracks" class="btn btn-outline-secondary btn-lg">Browse courses</a>
         </div>
-        <div class="hero-proof mt-4">7-day free trial <span class="mx-2">·</span>Mobile friendly</div>
+        <div class="hero-proof mt-4"><span class="mx-2">·</span></div>
       </div>
     </div>
   </div>
@@ -24,9 +24,9 @@
     <div><h2 class="fw-bold mb-0">Choose a learning track</h2></div>
     <a href="{{ url_for('auth.register') }}" class="btn btn-link text-decoration-none">All courses <i class="bi bi-arrow-right"></i></a>
   </div>
-  <div class="row g-4">
+  <div class="coursera-grid coursera-grid-featured">
     {% for track_item in tracks %}
-    <div class="col-md-6 col-xl-4">
+    <div class="coursera-grid-item">
       <a href="{{ url_for('learn.track', track_slug=track_item.slug) }}" class="track-card card h-100 text-decoration-none">
         {% if track_item.slug == "secondary-school" %}
         <div class="track-card-banner bg-track-secondary pattern-grid-light"><span>{{ track_item.name }}</span></div>
@@ -42,7 +42,7 @@
       </a>
     </div>
     {% else %}
-    <div class="col-12"><div class="alert alert-light border">No courses available.</div></div>
+    <div><div class="alert alert-light border">No courses available.</div></div>
     {% endfor %}
   </div>
 </section>
@@ -50,18 +50,18 @@
   <div class="container">
     <header class="pricing-header text-center mx-auto mb-4 mb-lg-5">
       <p class="pricing-eyebrow">Simple pricing. Powerful features.</p>
-      <h2 class="display-6 fw-bold" id="landing-pricing-heading">Choose how you learn</h2>
+      <h2 class="display-6 fw-bold" id="landing-pricing-heading">Choose your plan</h2>
       <p class="pricing-subtitle mb-0">Start free, then unlock the support that fits your goals.</p>
     </header>
-    <div class="row g-4 align-items-center pricing-grid">
-      <div class="col-lg-4">
+    <div class="pricing-grid coursera-grid coursera-grid-featured align-items-center">
+      <div class="coursera-grid-item">
         <article class="pricing-card pricing-card-side h-100">
           <div class="pricing-card-heading">
             <p class="pricing-tier-label">Free Starter</p>
             <h3 class="h4 fw-bold">Explore</h3>
             <p class="pricing-description">Great for exploring introductory topics</p>
           </div>
-          <div class="pricing-cost"><span class="pricing-amount">MK 0</span><span class="pricing-period">Forever</span></div>
+          <div class="pricing-cost"><span class="pricing-amount">MK 0</span><span class="pricing-period"></span></div>
           <ul class="pricing-features">
             <li><i class="bi bi-check-circle-fill"></i><span>7-day full free trial on sign-up</span></li>
             <li><i class="bi bi-check-circle-fill"></i><span>First 2 lessons per subject free forever</span></li>
@@ -70,7 +70,7 @@
           <a class="btn pricing-btn-secondary w-100 mt-auto" href="{{ url_for('auth.register') }}">Start Free</a>
         </article>
       </div>
-      <div class="col-lg-4">
+      <div class="coursera-grid-item">
         <article class="pricing-card pricing-card-featured h-100">
           <span class="pricing-popular">Most Popular</span>
           <div class="pricing-card-heading">
@@ -87,7 +87,7 @@
           <a class="btn pricing-btn-featured w-100 mt-auto" href="{{ url_for('learn.subscribe') }}">Upgrade to Pro</a>
         </article>
       </div>
-      <div class="col-lg-4">
+      <div class="coursera-grid-item">
         <article class="pricing-card pricing-card-side h-100">
           <div class="pricing-card-heading">
             <p class="pricing-tier-label">Pro + Live Tutoring</p>

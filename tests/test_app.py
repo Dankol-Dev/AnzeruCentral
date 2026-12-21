@@ -86,6 +86,13 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Secondary School", response.data)
 
+    def test_base_loads_source_sans_and_coursera_grid_classes(self):
+        response = self.client.get("/")
+        page = response.get_data(as_text=True)
+        self.assertIn("fonts.googleapis.com", page)
+        self.assertIn("family=Source+Sans+3", page)
+        self.assertIn("coursera-grid-featured", page)
+
     def test_track_cards_hide_descriptions_and_use_large_banners(self):
         response = self.client.get("/")
         page = response.get_data(as_text=True)
@@ -101,7 +108,7 @@ class AnzeruAppTests(unittest.TestCase):
     def test_landing_page_displays_three_subscription_prices(self):
         response = self.client.get("/")
         page = response.get_data(as_text=True)
-        self.assertIn("Choose how you learn", page)
+        self.assertIn("Choose your plan", page)
         self.assertIn("Free Starter", page)
         self.assertIn("Anzeru Pro", page)
         self.assertIn("Pro + Live Tutoring", page)

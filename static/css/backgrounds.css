@@ -254,7 +254,8 @@ html[data-theme="dark"] .hero-section.bg-hero-main .btn-outline-secondary:hover 
 .track-card-banner {
   position: relative;
   width: 100%;
-  height: 210px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   overflow: hidden;
   object-fit: cover;
   background-position: center;

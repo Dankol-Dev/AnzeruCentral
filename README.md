@@ -27,8 +27,7 @@ Open <http://127.0.0.1:5000>. The SQLite database is created at `instance/anzeru
 
 The seed command creates the starter curriculum and an administrator:
 
-- Email: `admin@anzerucentral.mw`
-- Password: `Admin123!`
+
 
 Change the seeded administrator password before exposing the application beyond local development. Set `DATABASE_URL` to a SQLAlchemy-compatible PostgreSQL or MySQL URL to use another database.
 

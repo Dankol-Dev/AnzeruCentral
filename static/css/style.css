@@ -11,7 +11,13 @@
   --subject-fade: #fff;
 }
 
-body { color: var(--text-primary); background: var(--bg-main); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+body {
+  color: var(--text-primary);
+  background: var(--bg-main);
+  font-family: 'Source Sans 3', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
 a { color: var(--ac-primary); }
 .navbar { min-height: 66px; z-index: 1030; }
 html:not([data-theme="dark"]) .navbar {
@@ -192,10 +198,146 @@ html:not([data-theme="dark"]) .card:not(.subject-card) {
 .footer-contact-placeholder { color: var(--ac-muted); cursor: default; }
 .footer-contact-placeholder small { font-size: .72rem; }
 
+.coursera-grid {
+  max-width: 1320px;
+  margin-inline: auto;
+  display: grid;
+  gap: 24px;
+}
+.coursera-grid-item { min-width: 0; }
+.coursera-grid-standard { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.coursera-grid-featured { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.hero-section h1 {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.container h1,
+.container-fluid h1,
+.track-heading h1,
+main h1.h1,
+main h1.h2 {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.10;
+  letter-spacing: -0.02em;
+}
+.container h2,
+.container-fluid h2,
+.track-heading h2 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+}
+.coursera-card-title {
+  display: -webkit-box;
+  min-height: 40px;
+  margin: 0 0 .45rem;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.048px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.subject-card-meta {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.subject-card-time,
+.subject-card-modes span,
+.track-card .badge,
+.pricing-tier-label,
+.pricing-eyebrow,
+.pricing-popular {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.track-card,
+.subject-card,
+.course-card,
+.pricing-card {
+  border-radius: 20px;
+  overflow: hidden;
+}
+html:not([data-theme="dark"]) .track-card,
+html:not([data-theme="dark"]) .subject-card,
+html:not([data-theme="dark"]) .course-card,
+html:not([data-theme="dark"]) .pricing-card {
+  background: #FFFFFF;
+  border: 1px solid #D9E3F5;
+  box-shadow: 0 10px 24px rgba(0, 86, 210, 0.05);
+}
+html:not([data-theme="dark"]) .track-card:hover,
+html:not([data-theme="dark"]) .subject-card:hover,
+html:not([data-theme="dark"]) .course-card:hover,
+html:not([data-theme="dark"]) .pricing-card:hover {
+  transform: translateY(-2px);
+}
+
+.subject-card-img,
+.track-card-banner {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+}
+.subject-card .card-body,
+.track-card .card-body {
+  padding: 16px 20px 20px;
+}
+.track-card-banner > span {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.subject-card-modes span,
+.track-card .badge {
+  border-radius: 999px;
+}
+
+.hero-section h1 {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.coursera-card-title,
+.pricing-card h3,
+.track-card-banner > span {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.048px;
+}
+.coursera-card-title,
+.pricing-card h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 @media (max-width: 991.98px) {
   .learning-layout { display: block; }
   .lesson-content { max-width: 900px; margin: auto; }
   .mode-card { align-items: flex-start; }
+  .coursera-grid-standard,
+  .coursera-grid-featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .coursera-grid-standard,
+  .coursera-grid-featured { grid-template-columns: 1fr; }
+  .hero-section h1 { font-size: 42px; }
+  .container h1,
+  .container-fluid h1,
+  main h1.h1,
+  main h1.h2 { font-size: 34px; }
 }
 @media (max-width: 575.98px) {
   .interest-grid { grid-template-columns: 1fr; }
@@ -1074,5 +1216,15 @@ html[data-theme="dark"] .subject-card:hover {
 html[data-theme="dark"] .media-tile-preview-video {
   color: var(--accent-primary);
   background: linear-gradient(135deg, #161619, #1F1F24);
+}
+
+html[data-theme="dark"] .track-card,
+html[data-theme="dark"] .subject-card,
+html[data-theme="dark"] .course-card,
+html[data-theme="dark"] .pricing-card {
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+  border-radius: 20px;
+  overflow: hidden;
 }
 
