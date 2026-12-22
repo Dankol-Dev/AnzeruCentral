@@ -96,6 +96,37 @@ class AnzeruAppTests(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Secondary School", response.data)
+        self.assertIn(b'class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/"', response.data)
+
+    def test_authenticated_home_routes_by_enrollment_and_preserves_session(self):
+        self.client.post("/login", data={
+            "identifier": "learner@example.com",
+            "password": "test-password",
+        })
+
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b'href="/home"', dashboard.data)
+        root_response = self.client.get("/")
+        self.assertEqual(root_response.status_code, 302)
+        self.assertEqual(root_response.headers["Location"], "/home")
+        home_response = self.client.get("/home")
+        self.assertEqual(home_response.status_code, 302)
+        self.assertEqual(home_response.headers["Location"], "/tracks/secondary-school")
+        self.assertEqual(self.client.get("/profile").status_code, 200)
+
+        second_track = Track(name="Computer Skills", slug="computer-skills")
+        db.session.add(second_track)
+        db.session.flush()
+        db.session.add(UserEnrollment(
+            user_id=self.student.id,
+            track_id=second_track.id,
+            enrolled_at=datetime.now(timezone.utc),
+            trial_ends_at=User.trial_expiry(),
+        ))
+        db.session.commit()
+        multiple_sections = self.client.get("/home")
+        self.assertEqual(multiple_sections.status_code, 302)
+        self.assertEqual(multiple_sections.headers["Location"], "/dashboard")
 
     def test_base_loads_source_sans_and_coursera_grid_classes(self):
         response = self.client.get("/")
@@ -466,6 +497,10 @@ class AnzeruAppTests(unittest.TestCase):
         db.session.add(admin)
         db.session.commit()
         self.client.post("/login", data={"identifier": "admin@example.com", "password": "admin-password"})
+
+        admin_page = self.client.get("/admin/")
+        self.assertIn(b'class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/admin/"', admin_page.data)
+        self.assertEqual(self.client.get("/home").headers["Location"], "/admin/")
 
         for path in (
             "/admin/",

@@ -97,7 +97,7 @@ def _populate_profile_form(form, user):
 @auth_bp.route("/")
 def home():
     if current_user.is_authenticated:
-        return redirect(url_for("learn.dashboard"))
+        return redirect(url_for("learn.my_home"))
     return render_template("home.html", tracks=Track.query.order_by(Track.id).all())
 
 

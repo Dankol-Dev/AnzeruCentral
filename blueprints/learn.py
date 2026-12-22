@@ -37,6 +37,20 @@ def dashboard():
     )
 
 
+@learn_bp.route("/home")
+@login_required
+def my_home():
+    if current_user.is_admin:
+        return redirect(url_for("admin.dashboard"))
+
+    enrollments = UserEnrollment.query.filter_by(user_id=current_user.id).order_by(
+        UserEnrollment.enrolled_at.desc(), UserEnrollment.id.desc()
+    ).all()
+    if len(enrollments) == 1:
+        return redirect(url_for("learn.track", track_slug=enrollments[0].track.slug))
+    return redirect(url_for("learn.dashboard"))
+
+
 @learn_bp.route("/tracks/<track_slug>")
 @login_required
 @section_access_required
