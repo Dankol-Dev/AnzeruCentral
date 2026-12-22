@@ -134,6 +134,20 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertIn("fonts.googleapis.com", page)
         self.assertIn("family=Source+Sans+3", page)
         self.assertIn("coursera-grid-featured", page)
+        for favicon in (
+            "favicon.ico",
+            "favicon-32x32.png",
+            "favicon-16x16.png",
+            "apple-touch-icon.png",
+            "site.webmanifest",
+        ):
+            self.assertIn(f"/static/images/favicon_io/{favicon}", page)
+        manifest = self.client.get("/static/images/favicon_io/site.webmanifest")
+        try:
+            self.assertEqual(manifest.status_code, 200)
+            self.assertIn(b'"name": "Anzeru Central"', manifest.data)
+        finally:
+            manifest.close()
 
     def test_track_cards_hide_descriptions_and_use_large_banners(self):
         response = self.client.get("/")
