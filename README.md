@@ -35,6 +35,12 @@ python seed.py
 
 Set `SECRET_KEY` to a long random value outside local debug mode. Use `DATABASE_URL` to select PostgreSQL/MySQL in production.
 
+## Deploy on Vercel
+
+In **Project Settings → Environment Variables**, set `SECRET_KEY` to a long random value for every environment you deploy (Production, Preview, and Development as needed), then redeploy. Generate a value with `python -c "import secrets; print(secrets.token_hex(32))"`; do not commit it to the repository. Vercel imports the WSGI application as `app:app`, so the `SECRET_KEY` must be available when that module is loaded. The app now fails with a direct configuration message if Vercel starts without it.
+
+Set `DATABASE_URL` to a persistent hosted database for production. Vercel's local filesystem is ephemeral, so the default SQLite database and locally stored uploads are not durable across deployments or function instances.
+
 ## Tests
 
 ```powershell

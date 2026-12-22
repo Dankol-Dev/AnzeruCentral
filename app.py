@@ -87,6 +87,9 @@ def create_app(test_config=None):
     return app
 
 
+if os.environ.get("VERCEL") == "1" and not os.environ.get("SECRET_KEY"):
+    raise RuntimeError("Set SECRET_KEY in Vercel Project Settings before deploying Anzeru Central.")
+
 app = None
 if os.environ.get("SECRET_KEY") or os.environ.get("FLASK_DEBUG") == "1":
     app = create_app()
