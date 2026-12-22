@@ -1,0 +1,110 @@
+.netacad-workspace {
+  --na-bg: #f1f5f9;
+  --na-panel: #fff;
+  --na-border: #d9e3f5;
+  --na-ink: #17243b;
+  --na-muted: #637087;
+  --na-accent: #2265d8;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  height: calc(100vh - 66px);
+  overflow: hidden;
+  background: var(--na-bg);
+}
+.netacad-sidebar { min-width: 0; height: 100%; flex-direction: column; border-right: 1px solid var(--na-border); background: #f8f9fa; }
+.netacad-sidebar-header { flex: 0 0 auto; border-bottom: 1px solid var(--na-border); background: var(--na-panel); }
+.netacad-mode-row { min-height: 52px; display: flex; align-items: center; padding: .65rem .75rem; }
+.netacad-mode-switch { display: flex; width: 100%; padding: 3px; border: 1px solid var(--na-border); border-radius: 999px; background: #eef2f7; }
+.netacad-mode-switch button { flex: 1; border: 0; border-radius: 999px; background: transparent; color: var(--na-muted); font-size: 13px; font-weight: 700; }
+.netacad-mode-switch button.active { color: #fff; background: var(--na-accent); }
+.netacad-tabs { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--na-border); }
+.netacad-tabs button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: var(--na-panel); color: var(--na-muted); font-size: 14px; font-weight: 700; }
+.netacad-tabs button.active { color: var(--na-accent); border-bottom-color: var(--na-accent); }
+.netacad-search { display: flex; align-items: center; gap: .5rem; margin: .65rem .75rem; padding: .45rem .65rem; border: 1px solid var(--na-border); border-radius: 8px; background: var(--na-panel); }
+.netacad-search input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--na-ink); font-size: 14px; }
+.netacad-outline, .netacad-resources { min-height: 0; flex: 1; overflow-y: auto; padding: .35rem 0 1.25rem; }
+.netacad-module { border-bottom: 1px solid var(--na-border); }
+.netacad-module-header { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem .85rem .35rem; border: 0; background: transparent; color: var(--na-ink); text-align: left; }
+.netacad-module-header > span { display: grid; gap: .15rem; }
+.netacad-module-header strong { color: var(--na-accent); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.netacad-module-header span span { font-size: 14px; font-weight: 700; }
+.netacad-module-progress { display: grid; grid-template-columns: 1fr 42px; align-items: center; gap: .55rem; padding: .15rem .85rem .65rem; }
+.netacad-module-progress span { height: 4px; overflow: hidden; border-radius: 999px; background: #dde4ef; }
+.netacad-module-progress span i { display: block; height: 100%; border-radius: 999px; background: var(--na-accent); }
+.netacad-module-progress b { color: var(--na-muted); font-size: 12px; text-align: right; }
+.netacad-topic { border-top: 1px solid rgba(217,227,245,.65); }
+.netacad-topic-header { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .85rem .55rem 1.15rem; border: 0; background: transparent; color: var(--na-ink); font-size: 13px; text-align: left; }
+.netacad-topic-header span:last-child { color: var(--na-muted); white-space: nowrap; }
+.netacad-sublesson { display: flex; align-items: flex-start; gap: .55rem; padding: .55rem .85rem .55rem 1.45rem; color: var(--na-muted); text-decoration: none; font-size: 13px; line-height: 1.35; }
+.netacad-sublesson:hover, .netacad-sublesson.active { color: var(--na-accent); background: rgba(34,101,216,.08); }
+.netacad-sublesson.locked { opacity: .72; }
+.netacad-sublesson .status { margin-top: 1px; flex: 0 0 auto; }
+.netacad-sublesson .status.completed { color: #228759; }
+.netacad-sublesson .status.active { color: var(--na-accent); }
+.netacad-resource { display: flex; align-items: center; gap: .65rem; margin: .35rem .75rem; padding: .7rem; border: 1px solid var(--na-border); border-radius: 10px; color: var(--na-ink); background: var(--na-panel); text-decoration: none; font-size: 14px; }
+.netacad-reader { position: relative; min-width: 0; height: 100%; background: var(--na-panel); }
+.netacad-breadcrumb { position: sticky; z-index: 20; top: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1.25rem; border-bottom: 1px solid var(--na-border); background: var(--na-panel); }
+.netacad-breadcrumb > div { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.netacad-breadcrumb-track { color: var(--na-muted); }
+.netacad-breadcrumb strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.netacad-sidebar-toggle, .netacad-reading-tools button { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--na-border); border-radius: 8px; background: var(--na-panel); color: var(--na-ink); }
+.netacad-reading-tools { flex: 0 0 auto; }
+.netacad-reading-tools button { display: inline-grid; margin-left: .25rem; font-size: 12px; font-weight: 700; }
+.netacad-reader-scroll { height: calc(100% - 56px); overflow-y: auto; scroll-behavior: smooth; }
+.netacad-topic-hero { height: 260px; display: flex; flex-direction: column; justify-content: flex-end; padding: 2.5rem max(2rem, calc((100% - 75ch) / 2)); background-position: center; background-size: cover; color: #fff; }
+.netacad-topic-hero h1 { max-width: 75ch; margin: .35rem 0 .75rem; font-size: 40px; }
+.netacad-topic-hero small { text-transform: uppercase; letter-spacing: .08em; }
+.netacad-live-panel { margin: 1rem auto; max-width: 75ch; padding: 1rem; border: 1px solid var(--na-border); border-radius: 12px; background: var(--na-panel); }
+.netacad-live-session { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.65rem 0; border-top:1px solid var(--na-border); }
+.netacad-page { position: relative; max-width: 75ch; min-height: 70vh; margin: 0 auto; padding: 3.5rem 1.5rem 2.5rem; color: var(--na-ink); font-size: 16px; line-height: 1.5; }
+.netacad-page-number { color: var(--na-accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.netacad-page h2 { margin: .35rem 0 1.25rem; font-size: 28px; line-height: 1.14; }
+.netacad-page-content h2, .netacad-page-content h3 { margin-top: 1.5rem; }
+.netacad-page-content .callout, .netacad-page-content .exam-tip { padding: 1rem 1.2rem; border-left: 4px solid var(--na-accent); border-radius: 0 10px 10px 0; background: #eef4ff; }
+.netacad-media iframe, .netacad-media video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; }
+.netacad-figure img { width: 100%; max-height: 420px; object-fit: contain; }
+.netacad-quiz { margin-top: 2rem; padding: 1.25rem; border: 1px solid var(--na-border); border-radius: 12px; }
+.netacad-complete-form { display: flex; justify-content: flex-end; margin-top: 2.5rem; }
+.locked-page { min-height: 420px; overflow: hidden; }
+.netacad-lock-overlay { min-height: 320px; display: grid; place-items: center; filter: none; text-align: center; border: 1px solid var(--na-border); border-radius: 16px; background: rgba(248,249,250,.92); backdrop-filter: blur(8px); }
+.netacad-arrow { position: fixed; z-index: 30; top: 55%; width: 38px; height: 64px; display: grid; place-items: center; border: 1px solid var(--na-border); background: var(--na-panel); color: var(--na-ink); text-decoration: none; }
+.netacad-arrow-left { left: 320px; border-radius: 0 10px 10px 0; }
+.netacad-arrow-right { right: 0; border-radius: 10px 0 0 10px; }
+.outline-hidden.netacad-workspace { grid-template-columns: 0 minmax(0, 1fr); }
+.outline-hidden .netacad-sidebar { display: none !important; }
+.outline-hidden .netacad-arrow-left { left: 0; }
+
+html[data-theme="dark"] .netacad-workspace {
+  --na-bg: #0D0D0F;
+  --na-panel: #161619;
+  --na-border: #26262C;
+  --na-ink: #F5F5F7;
+  --na-muted: #8E8E98;
+  --na-accent: #C8B6FF;
+  background: var(--na-bg);
+}
+html[data-theme="dark"] .netacad-sidebar { background: #161619; }
+html[data-theme="dark"] .netacad-sidebar-header,
+html[data-theme="dark"] .netacad-tabs button,
+html[data-theme="dark"] .netacad-search,
+html[data-theme="dark"] .netacad-reader,
+html[data-theme="dark"] .netacad-breadcrumb,
+html[data-theme="dark"] .netacad-sidebar-toggle,
+html[data-theme="dark"] .netacad-reading-tools button,
+html[data-theme="dark"] .netacad-resource,
+html[data-theme="dark"] .netacad-arrow { background: #161619; }
+html[data-theme="dark"] .netacad-mode-switch { background: #1F1F24; }
+html[data-theme="dark"] .netacad-module-progress span { background: #26262C; }
+html[data-theme="dark"] .netacad-sublesson:hover,
+html[data-theme="dark"] .netacad-sublesson.active { background: rgba(200,182,255,.12); }
+html[data-theme="dark"] .netacad-page-content .callout,
+html[data-theme="dark"] .netacad-page-content .exam-tip { background: rgba(200,182,255,.09); }
+html[data-theme="dark"] .netacad-lock-overlay { background: rgba(22,22,25,.94); }
+
+@media (max-width: 991.98px) {
+  .netacad-workspace { grid-template-columns: minmax(0,1fr); height: calc(100vh - 66px); }
+  .netacad-arrow-left { left: 0; }
+}
+
+body:has(.netacad-workspace) .subject-strip { display: none; }
+body:has(.netacad-workspace) main > .container-fluid { display: none; }

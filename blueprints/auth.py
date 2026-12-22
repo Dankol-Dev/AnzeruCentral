@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -21,6 +22,15 @@ from models import Subject, Track, User
 auth_bp = Blueprint("auth", __name__)
 MAX_AVATAR_BYTES = 2 * 1024 * 1024
 AVATAR_PREFIX = "/static/uploads/avatars/"
+
+
+def _safe_next_url():
+    candidate = request.args.get("next") or session.pop("redirect_after_login", "")
+    if not candidate or not candidate.startswith("/") or candidate.startswith("//"):
+        return None
+    if urlsplit(candidate).scheme or urlsplit(candidate).netloc:
+        return None
+    return candidate
 
 
 def _read_avatar_upload(upload):
@@ -89,7 +99,7 @@ def home():
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("learn.dashboard"))
+        return redirect(_safe_next_url() or url_for("learn.dashboard"))
     form = RegisterForm()
     subjects = Subject.query.join(Subject.track).order_by(Track.name, Subject.name).all()
     form.interests.choices = [(subject.id, f"{subject.track.name} · {subject.name}") for subject in subjects]
@@ -126,14 +136,14 @@ def register():
             else:
                 login_user(user)
                 flash("Your 7-day trial has started.", "success")
-                return redirect(url_for("learn.dashboard"))
+                return redirect(_safe_next_url() or url_for("learn.dashboard"))
     return render_template("auth/register.html", form=form, subjects=subjects)
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("learn.dashboard"))
+        return redirect(_safe_next_url() or url_for("learn.dashboard"))
     form = LoginForm()
     if form.validate_on_submit():
         identifier = form.identifier.data.strip()
@@ -148,7 +158,8 @@ def login():
                 user = db.session.scalar(select(User).where(User.phone_number == phone_number))
         if user and user.check_password(form.password.data):
             login_user(user)
-            return redirect(url_for("learn.dashboard"))
+            next_url = _safe_next_url()
+            return redirect(next_url or url_for("learn.dashboard"))
         flash("Email, mobile number, or password was not recognised.", "danger")
     return render_template("auth/login.html", form=form)
 
@@ -248,6 +259,7 @@ def profile():
 
 
 @auth_bp.route("/logout", methods=["POST"])
+@login_required
 def logout():
     if current_user.is_authenticated:
         logout_user()

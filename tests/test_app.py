@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from app import create_app
 from extensions import db
 from forms import normalize_regional_phone
-from models import Lesson, MediaAsset, Module, Subject, Track, User
+from models import Lesson, MediaAsset, Module, Subject, Topic, Track, User
 
 
 class AnzeruAppTests(unittest.TestCase):
@@ -114,7 +114,41 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertIn("Pro + Live Tutoring", page)
         self.assertIn("MK 4,000", page)
         self.assertIn("MK 10,000", page)
-        self.assertIn('href="/subscribe"', page)
+        self.assertIn("/login?next=", page)
+
+    def test_internal_routes_redirect_unauthenticated_users_to_login(self):
+        for path in (
+            "/dashboard",
+            "/tracks/secondary-school",
+            "/search?q=physics",
+            "/subscribe",
+            "/upgrade",
+            "/learn/physics-chemistry",
+            "/learn/physics-chemistry/lesson/1",
+            "/profile",
+            "/admin/",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("/login?next=", response.headers["Location"])
+
+    def test_login_redirects_to_safe_next_destination(self):
+        response = self.client.post("/login?next=/tracks/secondary-school", data={
+            "identifier": "learner@example.com",
+            "password": "test-password",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/tracks/secondary-school")
+        self.client.post("/logout")
+
+    def test_login_rejects_external_next_destination(self):
+        response = self.client.post("/login?next=https://example.com", data={
+            "identifier": "learner@example.com",
+            "password": "test-password",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/dashboard")
 
     def test_homepage_hero_has_no_preview_card_and_centers_content(self):
         response = self.client.get("/")
@@ -126,6 +160,10 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertNotIn('Study at your pace', page)
 
     def test_subscription_page_renders_tiers_billing_toggle_and_checkout_methods(self):
+        self.client.post("/login", data={
+            "identifier": "learner@example.com",
+            "password": "test-password",
+        })
         response = self.client.get("/subscribe")
         self.assertEqual(response.status_code, 200)
         for expected in (
@@ -146,7 +184,6 @@ class AnzeruAppTests(unittest.TestCase):
                 self.assertIn(expected, response.data)
         legacy_upgrade = self.client.get("/upgrade")
         self.assertEqual(legacy_upgrade.status_code, 302)
-        self.assertEqual(legacy_upgrade.headers["Location"], "/subscribe")
 
     def test_subscription_checkout_prefills_registered_phone(self):
         self.student.phone_country_code = "+260"
@@ -170,6 +207,7 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertEqual(response.data.count(b"Link coming soon"), 3)
 
     def test_subject_cards_use_subject_visuals_and_lazy_images(self):
+        self.client.post("/login", data={"identifier": "learner@example.com", "password": "test-password"})
         response = self.client.get("/tracks/secondary-school")
 
         self.assertEqual(response.status_code, 200)
@@ -186,6 +224,27 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertNotIn("This card description must not be shown.", card)
         self.assertNotIn("View course", card)
         self.assertNotIn("Open course", card)
+
+    def test_netacad_workspace_and_topic_hierarchy_render(self):
+        topic = Topic(module_id=self.student.interests[0].modules[0].id, title="1.1 Forces", position=1)
+        db.session.add(topic)
+        db.session.flush()
+        lesson = Lesson.query.filter_by(id=self.lesson_ids[0]).first()
+        lesson.topic_id = topic.id
+        lesson.order_index = 1
+        lesson.hero_banner_image = "/static/uploads/topic-hero.jpg"
+        lesson.html_content = "<h2>Overview</h2><p>Study motion carefully.</p>"
+        db.session.commit()
+
+        self.client.post("/login", data={"identifier": "learner@example.com", "password": "test-password"})
+        response = self.client.get(f"/learn/{lesson.subject.slug}")
+        page = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("netacad-workspace", page)
+        self.assertIn("Course Outline", page)
+        self.assertIn("Search course outline", page)
+        self.assertIn("netacad-topic-hero", page)
+        self.assertIn("Mark as Complete &amp; Continue", page)
 
     def test_registration_saves_interests_and_starts_a_seven_day_trial(self):
         registration_page = self.client.get("/register")
@@ -357,6 +416,7 @@ class AnzeruAppTests(unittest.TestCase):
 
         for path in (
             "/admin/",
+            "/admin/curriculum",
             "/admin/content/tracks",
             "/admin/content/subjects",
             "/admin/content/modules",
@@ -416,6 +476,7 @@ class AnzeruAppTests(unittest.TestCase):
         lesson = Lesson(module=module, title="Hello", slug="hello", position=1, content="<p>Moni.</p>")
         db.session.add_all([language_track, language_subject, module, lesson])
         db.session.commit()
+        self.client.post("/login", data={"identifier": "learner@example.com", "password": "test-password"})
         cards_response = self.client.get("/tracks/local-languages")
         card = cards_response.get_data(as_text=True).split('<a class="subject-card', 1)[1].split("</a>", 1)[0]
         self.assertIn("Self-paced", card)

@@ -9,7 +9,7 @@
     {% endfor %}
   </div>
   <div class="row g-3 mb-4">
-    {% for kind, title, icon in [('tracks','Tracks','bi-collection'),('subjects','Subjects','bi-journals'),('modules','Modules','bi-folder2-open'),('lessons','Lessons','bi-play-circle'),('sessions','Live schedules','bi-camera-video'),('uploads','Media uploads','bi-cloud-arrow-up'),('students','Students & plans','bi-person-vcard')] %}
+    {% for kind, title, icon in [('curriculum','Curriculum builder','bi-diagram-3'),('tracks','Tracks','bi-collection'),('subjects','Subjects','bi-journals'),('modules','Modules','bi-folder2-open'),('lessons','Lessons','bi-play-circle'),('sessions','Live schedules','bi-camera-video'),('uploads','Media uploads','bi-cloud-arrow-up'),('students','Students & plans','bi-person-vcard')] %}
     <div class="col-sm-6 col-lg-3"><a class="admin-link-card" href="{{ url_for('admin.content', kind=kind) if kind in ['tracks','subjects','modules','lessons'] else url_for('admin.' + kind) }}"><i class="bi {{ icon }}"></i><span>{{ title }}</span><i class="bi bi-arrow-up-right ms-auto"></i></a></div>
     {% endfor %}
   </div>

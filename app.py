@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, flash, redirect, request, session, url_for
 from extensions import csrf, db, login_manager
 
 
@@ -31,7 +31,17 @@ def create_app(test_config=None):
     db.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please log in or create a free account to explore subjects and lessons."
     login_manager.login_message_category = "info"
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        target = request.full_path
+        if target.endswith("?"):
+            target = target[:-1]
+        if target.startswith("/") and not target.startswith("//"):
+            session["redirect_after_login"] = target
+        flash(login_manager.login_message, login_manager.login_message_category)
+        return redirect(url_for(login_manager.login_view, next=target))
     csrf.init_app(app)
 
     from models import User

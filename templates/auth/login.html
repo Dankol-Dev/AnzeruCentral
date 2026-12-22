@@ -21,7 +21,7 @@
       <div class="mb-4">{{ form.password.label(class="form-label fw-semibold") }}{{ form.password(class="form-control form-control-lg") }}{% for error in form.password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
       <div class="d-grid">{{ form.submit(class="btn btn-primary btn-lg") }}</div>
     </form>
-    <p class="text-center mt-4 mb-0">New here? <a href="{{ url_for('auth.register') }}">Sign up</a></p>
+    <p class="text-center mt-4 mb-0">New here? <a href="{{ url_for('auth.register', next=request.args.get('next')) if request.args.get('next') else url_for('auth.register') }}">Sign up</a></p>
   </div>
 </div></div></div></div>
 {% endblock %}

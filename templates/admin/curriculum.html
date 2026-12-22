@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Curriculum manager · Admin{% endblock %}
+{% block content %}
+<div class="container-fluid py-4 px-lg-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div><a href="{{ url_for('admin.dashboard') }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Admin</a><h1 class="h2 fw-bold mt-2 mb-0">Subject &amp; topic builder</h1></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-xl-4">
+      <section class="admin-table-card mb-4">
+        <h2 class="h5 fw-bold">Add subject</h2>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add_subject">
+          <div class="mb-3"><label class="form-label">Track</label><select class="form-select" name="track_id" required>{% for track in tracks %}<option value="{{ track.id }}">{{ track.name }}</option>{% endfor %}</select></div>
+          <div class="mb-3"><label class="form-label">Subject name</label><input class="form-control" name="name" required></div>
+          <div class="mb-3"><label class="form-label">Slug</label><input class="form-control" name="slug" placeholder="generated-from-name"></div>
+          <div class="mb-3"><label class="form-label">Cover image URL</label><input class="form-control" name="image_url" placeholder="https://images.unsplash.com/..."></div>
+          <div class="mb-3"><label class="form-label">Icon class</label><input class="form-control" name="icon_class" placeholder="bi-atom"></div>
+          <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="3"></textarea></div>
+          <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="supports_live_tutoring" id="subjectLive"><label class="form-check-label" for="subjectLive">Supports live tutoring</label></div>
+          <button class="btn btn-primary w-100">+ Add Subject</button>
+        </form>
+      </section>
+    </div>
+    <div class="col-xl-8">
+      {% for subject in subjects %}
+      <section class="admin-table-card mb-4 curriculum-subject">
+        <div class="d-flex justify-items-between align-items-center justify-content-between gap-3">
+          <div><span class="small text-muted">{{ subject.track.name }}</span><h2 class="h5 fw-bold mb-0">{{ subject.name }}</h2></div>
+        </div>
+        <div class="row g-3 mt-3">
+          <div class="col-lg-4">
+            <form method="post" class="p-3 border rounded">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add_module"><input type="hidden" name="subject_id" value="{{ subject.id }}">
+              <label class="form-label fw-bold">+ Add Module</label>
+              <input class="form-control mb-2" name="title" placeholder="Module title" required>
+              <button class="btn btn-sm btn-outline-primary w-100">Add Module</button>
+            </form>
+          </div>
+          <div class="col-lg-8">
+            {% for module in subject.modules %}
+            <div class="curriculum-module border rounded p-3 mb-3">
+              <div class="d-flex justify-content-between align-items-center"><strong>Module {{ module.position }} · {{ module.title }}</strong></div>
+              <div class="row g-2 mt-2">
+                <div class="col-md-5">
+                  <form method="post" class="d-flex gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add_topic"><input type="hidden" name="module_id" value="{{ module.id }}">
+                    <input class="form-control form-control-sm" name="title" placeholder="+ Add Topic" required><button class="btn btn-sm btn-outline-primary">Add</button>
+                  </form>
+                </div>
+              </div>
+              {% for topic in module.topics %}
+              <div class="curriculum-topic ms-md-3 mt-3 ps-3 border-start">
+                <strong class="small">{{ module.position }}.{{ topic.position }} · {{ topic.title }}</strong>
+                <form method="post" class="mt-2 p-3 bg-light rounded">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add_sublesson"><input type="hidden" name="topic_id" value="{{ topic.id }}">
+                  <div class="row g-2">
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="title" placeholder="+ Sub-lesson title" required></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="slug" placeholder="URL slug"></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="hero_banner_image" placeholder="Hero banner URL"></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="video_url" placeholder="Video URL"></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="pdf_resource_url" placeholder="PDF / notes URL"></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="diagram_image_url" placeholder="Diagram URL"></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="audio_url" placeholder="Audio URL"></div>
+                    <div class="col-12"><textarea class="form-control form-control-sm font-monospace" name="html_content" rows="5" placeholder="Rich lesson HTML"></textarea></div>
+                  </div>
+                  <button class="btn btn-sm btn-primary mt-2">Add Sub-Lesson</button>
+                </form>
+                <div class="mt-2">
+                  {% for sublesson in topic.lessons %}
+                  <div class="d-flex justify-content-between align-items-center py-1 small"><span>{{ module.position }}.{{ topic.position }}.{{ sublesson.order_index }} · {{ sublesson.title }}</span><a class="text-decoration-none" href="{{ url_for('admin.content', kind='lessons', item_id=sublesson.id) }}">Edit</a></div>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}<p class="text-secondary mb-0">No modules yet.</p>{% endfor %}
+          </div>
+        </div>
+      </section>
+      {% else %}<div class="empty-state">No subjects yet.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -8,7 +8,7 @@ from werkzeug.utils import secure_filename
 from extensions import db
 from decorators import admin_required
 from forms import ContentForm, LiveSessionForm, SubscriptionForm, UploadForm
-from models import Lesson, LiveSession, MediaAsset, Module, Subject, Track, User
+from models import Lesson, LiveSession, MediaAsset, Module, Subject, Topic, Track, User
 from wtforms.validators import DataRequired, NumberRange
 
 admin_bp = Blueprint("admin", __name__)
@@ -112,6 +112,84 @@ def content(kind, item_id=None):
 
     rows = model.query.order_by(model.id.desc()).all()
     return render_template("admin/content.html", kind=kind, label=label, item=item, form=form, rows=rows)
+
+
+@admin_bp.route("/curriculum", methods=["GET", "POST"])
+@admin_required
+def curriculum():
+    action = request.form.get("action")
+    if request.method == "POST":
+        if action == "add_subject":
+            track = db.session.get(Track, int(request.form.get("track_id", 0)))
+            name = request.form.get("name", "").strip()
+            if track and name:
+                slug = request.form.get("slug", "").strip() or name.lower().replace(" ", "-")
+                subject = Subject(
+                    track=track,
+                    name=name,
+                    slug=slug,
+                    description=request.form.get("description", "").strip(),
+                    image_url=request.form.get("image_url", "").strip(),
+                    icon_class=request.form.get("icon_class", "").strip() or "bi-journal-text",
+                    supports_live_tutoring=request.form.get("supports_live_tutoring") == "on",
+                )
+                db.session.add(subject)
+                db.session.commit()
+                flash("Subject added.", "success")
+            return redirect(url_for("admin.curriculum"))
+
+        if action == "add_module":
+            subject = db.session.get(Subject, int(request.form.get("subject_id", 0)))
+            name = request.form.get("title", "").strip()
+            if subject and name:
+                position = Module.query.filter_by(subject_id=subject.id).count() + 1
+                db.session.add(Module(subject=subject, title=name, position=position))
+                db.session.commit()
+                flash("Module added.", "success")
+            return redirect(url_for("admin.curriculum"))
+
+        if action == "add_topic":
+            module = db.session.get(Module, int(request.form.get("module_id", 0)))
+            name = request.form.get("title", "").strip()
+            if module and name:
+                position = Topic.query.filter_by(module_id=module.id).count() + 1
+                db.session.add(Topic(module=module, title=name, position=position))
+                db.session.commit()
+                flash("Topic added.", "success")
+            return redirect(url_for("admin.curriculum"))
+
+        if action == "add_sublesson":
+            topic = db.session.get(Topic, int(request.form.get("topic_id", 0)))
+            name = request.form.get("title", "").strip()
+            if topic and name:
+                position = Lesson.query.filter_by(topic_id=topic.id).count() + 1
+                lesson = Lesson(
+                    module=topic.module,
+                    topic=topic,
+                    title=name,
+                    slug=request.form.get("slug", "").strip() or f"{topic.module.subject.slug}-{topic.module.position}-{topic.position}-{position}",
+                    position=position,
+                    order_index=position,
+                    hero_banner_image=request.form.get("hero_banner_image", "").strip() or None,
+                    html_content=request.form.get("html_content", "").strip(),
+                    content=request.form.get("html_content", "").strip(),
+                    video_url=request.form.get("video_url", "").strip() or None,
+                    pdf_resource_url=request.form.get("pdf_resource_url", "").strip() or None,
+                    notes_url=request.form.get("pdf_resource_url", "").strip() or None,
+                    diagram_image_url=request.form.get("diagram_image_url", "").strip() or None,
+                    diagram_url=request.form.get("diagram_image_url", "").strip() or None,
+                    audio_url=request.form.get("audio_url", "").strip() or None,
+                )
+                db.session.add(lesson)
+                db.session.commit()
+                flash("Sub-lesson added.", "success")
+            return redirect(url_for("admin.curriculum"))
+
+    return render_template(
+        "admin/curriculum.html",
+        tracks=Track.query.order_by(Track.name).all(),
+        subjects=Subject.query.order_by(Subject.name).all(),
+    )
 
 
 @admin_bp.route("/sessions", methods=["GET", "POST"])

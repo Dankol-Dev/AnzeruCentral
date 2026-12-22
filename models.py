@@ -119,6 +119,18 @@ class Module(db.Model):
     position = db.Column(db.Integer, nullable=False, default=1)
     subject = db.relationship("Subject", back_populates="modules")
     lessons = db.relationship("Lesson", back_populates="module", cascade="all, delete-orphan", order_by="Lesson.position")
+    topics = db.relationship("Topic", back_populates="module", cascade="all, delete-orphan", order_by="Topic.position")
+
+
+class Topic(db.Model):
+    __tablename__ = "topics"
+
+    id = db.Column(db.Integer, primary_key=True)
+    module_id = db.Column(db.Integer, db.ForeignKey("modules.id"), nullable=False, index=True)
+    title = db.Column(db.String(180), nullable=False)
+    position = db.Column(db.Integer, nullable=False, default=1)
+    module = db.relationship("Module", back_populates="topics")
+    lessons = db.relationship("Lesson", back_populates="topic", cascade="all, delete-orphan", order_by="Lesson.order_index")
 
 
 class Lesson(db.Model):
@@ -129,16 +141,23 @@ class Lesson(db.Model):
     title = db.Column(db.String(180), nullable=False)
     slug = db.Column(db.String(200), nullable=False)
     position = db.Column(db.Integer, nullable=False, default=1)
+    topic_id = db.Column(db.Integer, db.ForeignKey("topics.id"), nullable=True, index=True)
+    order_index = db.Column(db.Integer, nullable=False, default=1)
+    hero_banner_image = db.Column(db.String(500))
+    html_content = db.Column(db.Text)
     estimated_duration_minutes = db.Column(db.Integer, nullable=False, default=15, server_default="15")
     content = db.Column(db.Text, nullable=False, default="")
     video_url = db.Column(db.String(500))
     notes_url = db.Column(db.String(500))
+    pdf_resource_url = db.Column(db.String(500))
     diagram_url = db.Column(db.String(500))
+    diagram_image_url = db.Column(db.String(500))
     audio_url = db.Column(db.String(500))
     quiz_question = db.Column(db.String(500))
     quiz_options = db.Column(db.Text)
     quiz_answer = db.Column(db.String(300))
     module = db.relationship("Module", back_populates="lessons")
+    topic = db.relationship("Topic", back_populates="lessons")
     completed_by = db.relationship("User", secondary=lesson_completions, back_populates="completed_lessons")
 
     @property

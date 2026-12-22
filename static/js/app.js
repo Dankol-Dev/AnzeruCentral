@@ -31,6 +31,15 @@ if (search) {
   search.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !search.value.trim()) event.preventDefault();
   });
+  const searchForm = search.closest("form");
+  if (searchForm && searchForm.dataset.publicSearch === "true") {
+    searchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const query = search.value.trim();
+      const nextUrl = query ? `/search?q=${encodeURIComponent(query)}` : "/search";
+      window.location.assign(`/login?next=${encodeURIComponent(nextUrl)}`);
+    });
+  }
 }
 
 document.querySelectorAll(".subject-card-img img").forEach((image) => {

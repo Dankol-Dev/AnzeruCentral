@@ -28,12 +28,14 @@ def dashboard():
 
 
 @learn_bp.route("/tracks/<track_slug>")
+@login_required
 def track(track_slug):
     selected_track = Track.query.filter_by(slug=track_slug).first_or_404()
     return render_template("learn/track.html", track=selected_track)
 
 
 @learn_bp.route("/search")
+@login_required
 def search():
     query = request.args.get("q", "").strip()
     subjects = []
@@ -45,11 +47,13 @@ def search():
 
 
 @learn_bp.route("/subscribe")
+@login_required
 def subscribe():
     return render_template("learn/subscribe.html")
 
 
 @learn_bp.route("/upgrade")
+@login_required
 def paywall():
     return redirect(url_for("learn.subscribe"))
 
@@ -58,10 +62,26 @@ def paywall():
 @login_required
 def subject(subject_slug):
     selected_subject = Subject.query.filter_by(slug=subject_slug).first_or_404()
-    if not selected_subject.modules or not any(module.lessons for module in selected_subject.modules):
-        return render_template("learn/subject.html", subject=selected_subject, lesson=None, quiz_form=QuizForm(), sessions=[])
-    first_lesson = next((lesson for module in selected_subject.modules for lesson in module.lessons), None)
-    return redirect(url_for("learn.lesson", subject_slug=selected_subject.slug, lesson_id=first_lesson.id))
+    lessons = [lesson for module in selected_subject.modules for lesson in module.lessons]
+    if not lessons:
+        return render_template("learn/subject.html", subject=selected_subject, lesson=None, lessons=[], quiz_form=QuizForm(), sessions=[], active_lesson=None)
+    first_lesson = lessons[0]
+    sessions = LiveSession.query.filter(
+        LiveSession.subject_id == selected_subject.id,
+        LiveSession.starts_at >= datetime.now(timezone.utc).replace(tzinfo=None),
+    ).order_by(LiveSession.starts_at).limit(4).all()
+    return render_template(
+        "learn/subject.html",
+        subject=selected_subject,
+        lesson=first_lesson,
+        active_lesson=first_lesson,
+        lessons=lessons,
+        lesson_index=0,
+        previous_lesson=None,
+        next_lesson=lessons[1] if len(lessons) > 1 else None,
+        quiz_form=QuizForm(),
+        sessions=sessions,
+    )
 
 
 @learn_bp.route("/learn/<subject_slug>/lesson/<int:lesson_id>", methods=["GET", "POST"])

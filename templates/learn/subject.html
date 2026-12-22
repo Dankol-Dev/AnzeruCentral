@@ -1,89 +1,206 @@
 {% extends "base.html" %}
 {% block title %}{{ lesson.title if lesson else subject.name }} · Anzeru Central{% endblock %}
-{% block head %}<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">{% endblock %}
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/netacad.css') }}" rel="stylesheet">
+{% endblock %}
 {% block content %}
 {% if not lesson %}
 <div class="container py-5"><div class="empty-state"><i class="bi bi-journal-text"></i><h1 class="h3 mt-3">{{ subject.name }}</h1><p class="text-secondary">Lessons coming soon.</p><a href="{{ url_for('learn.dashboard') }}" class="btn btn-outline-primary">Dashboard</a></div></div>
 {% else %}
-<div class="mode-banner container-fluid px-lg-4 py-3">
-  <div class="mode-card">
-    <div class="d-flex align-items-center gap-3"><span class="mode-icon"><i class="bi bi-book-half"></i></span><div><strong>Self-paced study</strong></div></div>
-    {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
-    <div class="d-flex align-items-center gap-2">
-      <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#liveClasses"><i class="bi bi-camera-video me-1"></i>Live tutoring <span class="badge bg-primary ms-1">{{ sessions|length }}</span></button>
-      <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#bookingModal"><i class="bi bi-calendar-plus me-1"></i>Book 1-on-1</button>
+<div class="netacad-workspace">
+  <aside class="netacad-sidebar d-none d-lg-flex" id="netacadSidebar">
+    <div class="netacad-sidebar-header">
+      <div class="netacad-mode-row">
+        {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+        <div class="netacad-mode-switch" aria-label="Learning mode">
+          <button class="active" type="button" data-mode="pace"><i class="bi bi-book"></i> Self-paced</button>
+          <button type="button" data-mode="live"><i class="bi bi-camera-video"></i> Live</button>
+        </div>
+        {% endif %}
+      </div>
+      <div class="netacad-tabs" role="tablist">
+        <button class="active" type="button" data-outline-tab="course">Course Outline</button>
+        <button type="button" data-outline-tab="resources">Resources</button>
+      </div>
+      <label class="netacad-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" id="outlineSearch" placeholder="Search course outline" aria-label="Search course outline">
+      </label>
     </div>
-    {% endif %}
+
+    <div class="netacad-outline" id="courseOutline">
+      {% set completed_count = current_user.completed_lessons|length %}
+      {% for module_item in subject.modules %}
+      {% set module_lessons = namespace(items=[]) %}
+      {% for topic_item in module_item.topics %}
+        {% for sublesson in topic_item.lessons %}
+          {% set module_lessons.items = module_lessons.items + [sublesson] %}
+        {% endfor %}
+      {% endfor %}
+      {% if not module_item.topics %}
+        {% set module_lessons.items = module_item.lessons %}
+      {% endif %}
+      {% set module_completed = namespace(value=0) %}
+      {% for sublesson in module_lessons.items %}
+        {% if sublesson in current_user.completed_lessons %}{% set module_completed.value = module_completed.value + 1 %}{% endif %}
+      {% endfor %}
+      {% set module_percent = ((module_completed.value / (module_lessons.items|length or 1) * 100)|round|int) %}
+      <section class="netacad-module" data-outline-item>
+        <button class="netacad-module-header" type="button" data-bs-toggle="collapse" data-bs-target="#module-{{ module_item.id }}" aria-expanded="{% if loop.first %}true{% else %}false{% endif %}">
+          <span><strong>Module {{ loop.index }}</strong><span>{{ module_item.title }}</span></span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div class="netacad-module-progress"><span><i style="width: {{ module_percent }}%"></i></span><b>{{ module_percent }}%</b></div>
+        <div class="collapse {% if loop.first %}show{% endif %}" id="module-{{ module_item.id }}">
+          {% set topics = module_item.topics if module_item.topics else [] %}
+          {% if topics %}
+            {% for topic_item in topics %}
+            {% set topic_completed = namespace(value=0) %}
+            {% for sublesson in topic_item.lessons %}{% if sublesson in current_user.completed_lessons %}{% set topic_completed.value = topic_completed.value + 1 %}{% endif %}{% endfor %}
+            <div class="netacad-topic" data-outline-item>
+              <button class="netacad-topic-header" type="button" data-bs-toggle="collapse" data-bs-target="#topic-{{ topic_item.id }}" aria-expanded="{% if topic_item.lessons and topic_item.lessons[0].id == lesson.id %}true{% else %}false{% endif %}">
+                <span><b>{{ module_item.position }}.{{ topic_item.position }}</b> {{ topic_item.title }}</span>
+                <span>{{ topic_completed.value }}/{{ topic_item.lessons|length }}</span>
+              </button>
+              <div class="collapse {% if topic_item.lessons and topic_item.lessons[0].id == lesson.id %}show{% endif %}" id="topic-{{ topic_item.id }}">
+                {% for sublesson in topic_item.lessons %}
+                {% set locked = not current_user.has_active_subscription and current_user.trial_expired and sublesson not in lessons[:2] %}
+                {% set sub_number = module_item.position ~ '.' ~ topic_item.position ~ '.' ~ sublesson.order_index %}
+                <a class="netacad-sublesson {% if sublesson.id == lesson.id %}active{% endif %} {% if locked %}locked{% endif %}" href="{% if locked %}{{ url_for('learn.subscribe') }}{% else %}{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=sublesson.id) }}{% endif %}" data-outline-item>
+                  {% if sublesson in current_user.completed_lessons %}<i class="bi bi-check-circle-fill status completed"></i>{% elif sublesson.id == lesson.id %}<i class="bi bi-record-circle-fill status active"></i>{% elif locked %}<i class="bi bi-lock-fill status"></i>{% else %}<i class="bi bi-circle status"></i>{% endif %}
+                  <span><b>{{ sub_number }}</b> {{ sublesson.title }}</span>
+                </a>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            {% for sublesson in module_item.lessons %}
+            {% set sub_number = module_item.position ~ '.1.' ~ sublesson.position %}
+            <a class="netacad-sublesson {% if sublesson.id == lesson.id %}active{% endif %}" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=sublesson.id) }}" data-outline-item>
+              {% if sublesson in current_user.completed_lessons %}<i class="bi bi-check-circle-fill status completed"></i>{% elif sublesson.id == lesson.id %}<i class="bi bi-record-circle-fill status active"></i>{% else %}<i class="bi bi-circle status"></i>{% endif %}
+              <span><b>{{ sub_number }}</b> {{ sublesson.title }}</span>
+            </a>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <div class="netacad-resources d-none" id="resourceOutline">
+      {% set resources = namespace(items=[]) %}
+      {% for sublesson in lessons %}
+        {% if sublesson.notes_url or sublesson.pdf_resource_url %}{% set resources.items = resources.items + [sublesson] %}{% endif %}
+        {% if sublesson.diagram_url or sublesson.diagram_image_url %}{% set resources.items = resources.items + [sublesson] %}{% endif %}
+      {% endfor %}
+      {% if resources.items|length %}
+      {% for sublesson in resources.items %}
+      {% set resource_url = sublesson.pdf_resource_url or sublesson.notes_url %}
+      {% set diagram_url = sublesson.diagram_image_url or sublesson.diagram_url %}
+      {% if resource_url %}<a class="netacad-resource" href="{{ resource_url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i><span>{{ sublesson.title }} notes</span></a>{% endif %}
+      {% if diagram_url %}<a class="netacad-resource" href="{{ diagram_url }}" target="_blank" rel="noopener"><i class="bi bi-image"></i><span>{{ sublesson.title }} diagram</span></a>{% endif %}
+      {% endfor %}
+      {% else %}
+      <p class="text-secondary p-3">No resources attached yet.</p>
+      {% endif %}
+    </div>
+  </aside>
+
+  <div class="offcanvas offcanvas-start netacad-mobile-sidebar" tabindex="-1" id="netacadMobileSidebar">
+    <div class="offcanvas-header"><h2 class="h5 mb-0">{{ subject.name }}</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+    <div class="offcanvas-body p-0"><p class="p-3 mb-0 text-secondary">Open Course Outline from the workspace toolbar.</p></div>
   </div>
-  {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
-  <div class="collapse mt-2" id="liveClasses"><div class="mode-card live-list">
-    {% for live in sessions %}<div class="live-session"><div><strong>{{ live.title }}</strong><div class="small text-muted">{{ live.starts_at|local_datetime }} · {{ live.tutor_name }}</div></div><a class="btn btn-sm btn-outline-secondary" href="{{ live.meeting_url }}" target="_blank" rel="noopener">Join class</a></div>
-    {% else %}<p class="mb-0 small text-muted">No upcoming classes.</p>{% endfor %}
-  </div></div>
+
+  <main class="netacad-reader">
+    <header class="netacad-breadcrumb">
+      <div>
+        <button class="netacad-sidebar-toggle d-none d-lg-inline-flex" type="button" id="desktopSidebarToggle" aria-label="Toggle course outline"><i class="bi bi-layout-sidebar"></i></button>
+        <button class="netacad-sidebar-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#netacadMobileSidebar" aria-label="Open course outline"><i class="bi bi-layout-sidebar"></i></button>
+        <span class="netacad-breadcrumb-track">{{ subject.track.name }}</span>
+        <i class="bi bi-chevron-right"></i>
+        <strong id="activeBreadcrumb">{{ lesson.title }}</strong>
+      </div>
+      <div class="netacad-reading-tools">
+        <button type="button" id="fontDecrease" aria-label="Decrease font size">A−</button>
+        <button type="button" id="fontIncrease" aria-label="Increase font size">A+</button>
+        <button type="button" id="readerThemeToggle" aria-label="Toggle theme"><i class="bi bi-sun-fill"></i></button>
+      </div>
+    </header>
+    {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+    <section class="netacad-live-panel d-none" id="netacadLivePanel">
+      <h2 class="h5 fw-bold">Live tutoring sessions</h2>
+      {% for live in sessions %}
+      <div class="netacad-live-session"><div><strong>{{ live.title }}</strong><div class="small">{{ live.starts_at|local_datetime }} · {{ live.tutor_name }}</div></div><a class="btn btn-sm btn-outline-primary" href="{{ live.meeting_url }}" target="_blank" rel="noopener">Join class</a></div>
+      {% else %}
+      <p class="text-secondary mb-0">No upcoming live classes.</p>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if lesson.hero_banner_image %}
+    <section class="netacad-topic-hero" style="background-image: linear-gradient(90deg, rgba(13,13,15,.88), rgba(13,13,15,.25)), url('{{ lesson.hero_banner_image }}')">
+      <span>Topic {{ lesson.position }}</span>
+      <h1>{{ lesson.title }}</h1>
+      <small>Scroll to begin <i class="bi bi-arrow-down"></i></small>
+    </section>
+    {% endif %}
+
+    <div class="netacad-reader-scroll" id="readerScroll">
+      {% for sublesson in lessons %}
+      {% set locked = not current_user.has_active_subscription and current_user.trial_expired and sublesson not in lessons[:2] %}
+      {% set module_index = namespace(value=1) %}
+      {% set topic_number = namespace(value=1) %}
+      {% set sub_number = namespace(value=1) %}
+      {% for module_item in subject.modules %}
+        {% for topic_item in module_item.topics %}
+          {% if sublesson in topic_item.lessons %}
+            {% set module_index.value = module_item.position %}
+            {% set topic_number.value = topic_item.position %}
+            {% set sub_number.value = sublesson.order_index %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+      <article class="netacad-page {% if locked %}locked-page{% endif %}" id="sublesson-{{ sublesson.id }}" data-sublesson-id="{{ sublesson.id }}" data-title="{{ sublesson.title }}">
+        <div class="netacad-page-number">{{ module_index.value }}.{{ topic_number.value }}.{{ sub_number.value }}</div>
+        <h2>{{ sublesson.title }}</h2>
+        {% if locked %}
+        <div class="netacad-lock-overlay">
+          <div><i class="bi bi-lock-fill"></i><h3>Unlock this topic</h3><p>Continue with Anzeru Pro.</p><a class="btn btn-primary" href="{{ url_for('learn.subscribe') }}">View plans</a></div>
+        </div>
+        {% else %}
+        <div class="netacad-page-content">{{ (sublesson.html_content or sublesson.content)|safe }}</div>
+        {% if sublesson.video_url %}
+        <div class="netacad-media">{% if sublesson.video_url.lower().endswith('.mp4') %}<video controls preload="metadata"><source src="{{ sublesson.video_url }}" type="video/mp4"></video>{% else %}<iframe src="{{ sublesson.video_url }}" title="Lesson video" allowfullscreen loading="lazy"></iframe>{% endif %}</div>
+        {% endif %}
+        {% if sublesson.diagram_image_url or sublesson.diagram_url %}
+        <figure class="netacad-figure"><img src="{{ sublesson.diagram_image_url or sublesson.diagram_url }}" alt="Lesson diagram" loading="lazy"></figure>
+        {% endif %}
+        {% if sublesson.audio_url %}<audio controls preload="none"><source src="{{ sublesson.audio_url }}" type="audio/mpeg"></audio>{% endif %}
+        {% if sublesson.quiz_question %}
+        <section class="netacad-quiz"><strong>Quick check</strong><p>{{ sublesson.quiz_question }}</p><form method="post" action="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=sublesson.id) }}">{{ quiz_form.hidden_tag() }}<input type="hidden" name="lesson_id" value="{{ sublesson.id }}"><div class="input-group"><input class="form-control" name="answer" placeholder="Answer" required><button class="btn btn-primary">Check</button></div></form></section>
+        {% endif %}
+        <form method="post" action="{{ url_for('learn.complete_lesson', subject_slug=subject.slug, lesson_id=sublesson.id) }}" class="netacad-complete-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary" type="submit">{% if sublesson in current_user.completed_lessons %}Completed{% else %}Mark as Complete &amp; Continue{% endif %}</button>
+        </form>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </main>
+
+  {% if previous_lesson %}
+  <a class="netacad-arrow netacad-arrow-left" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=previous_lesson.id) }}" aria-label="Previous topic"><i class="bi bi-chevron-left"></i></a>
+  {% endif %}
+  {% if next_lesson %}
+  <a class="netacad-arrow netacad-arrow-right" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=next_lesson.id) }}" aria-label="Next topic"><i class="bi bi-chevron-right"></i></a>
   {% endif %}
 </div>
-<div class="learning-layout container-fluid px-lg-4">
-  <aside class="lesson-sidebar d-none d-lg-block">
-    <div class="sidebar-title"><div class="small text-muted">{{ subject.track.name }}</div><h2 class="h5 fw-bold">{{ subject.name }}</h2><div class="progress lesson-progress"><div class="progress-bar" style="width:{{ (current_user.completed_lessons|length / (lessons|length or 1) * 100)|round|int }}%"></div></div></div>
-    {% for module_item in subject.modules %}
-    <div class="module-title">{{ module_item.title }}</div>
-    {% for lesson_link in module_item.lessons %}
-    {% set locked = not current_user.has_active_subscription and current_user.trial_expired and lesson_link not in lessons[:2] %}
-    <a class="lesson-link {% if lesson_link.id == lesson.id %}active{% endif %} {% if locked %}locked{% endif %}" href="{% if locked %}{{ url_for('learn.subscribe') }}{% else %}{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=lesson_link.id) }}{% endif %}">
-      {% if lesson_link in current_user.completed_lessons %}<i class="bi bi-check-circle-fill text-success"></i>{% elif locked %}<i class="bi bi-lock-fill"></i>{% else %}<i class="bi bi-play-circle"></i>{% endif %}
-      <span>{{ lesson_link.title }}</span>
-    </a>
-    {% endfor %}
-    {% endfor %}
-  </aside>
-  <div class="lesson-mobile-nav d-lg-none mb-3">
-    <button class="btn btn-outline-secondary w-100 text-start" data-bs-toggle="offcanvas" data-bs-target="#lessonMenu"><i class="bi bi-list me-2"></i>{{ subject.name }} · Course contents</button>
-  </div>
-  <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="lessonMenu"><div class="offcanvas-header"><h2 class="h5">{{ subject.name }}</h2><button class="btn-close" data-bs-dismiss="offcanvas"></button></div><div class="offcanvas-body p-0">
-    {% for module_item in subject.modules %}<div class="module-title">{{ module_item.title }}</div>{% for lesson_link in module_item.lessons %}<a class="lesson-link {% if lesson_link.id == lesson.id %}active{% endif %}" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=lesson_link.id) }}"><i class="bi bi-play-circle"></i><span>{{ lesson_link.title }}</span></a>{% endfor %}{% endfor %}
-  </div></div>
-  <article id="lesson-content" class="lesson-content">
-    <div class="d-flex justify-content-between align-items-center mb-3"><span class="small text-muted">{{ lesson.module.title }} <i class="bi bi-chevron-right mx-1"></i> Lesson {{ lesson.position }}</span><span class="small text-muted">{{ lesson_index + 1 if lesson_index is defined else "" }}{% if lessons %} / {{ lessons|length }}{% endif %}</span></div>
-    <div class="lesson-pager mb-4">
-      {% if previous_lesson %}<a class="btn btn-outline-secondary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=previous_lesson.id) }}"><i class="bi bi-arrow-left me-1"></i>Previous</a>{% else %}<span></span>{% endif %}
-      {% if next_lesson %}<a class="btn btn-primary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=next_lesson.id) }}">Next lesson<i class="bi bi-arrow-right ms-2"></i></a>{% endif %}
-    </div>
-    <h1 class="display-6 fw-bold">{{ lesson.title }}</h1>
-    <div class="lesson-body mt-4">{{ lesson.content|safe }}</div>
-    {% if lesson.video_url %}
-    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold"><i class="bi bi-play-btn text-primary me-2"></i>Video</h2>
-      {% if lesson.video_url.lower().endswith('.mp4') %}<video class="w-100 rounded" controls preload="metadata"><source src="{{ lesson.video_url }}" type="video/mp4">Your browser does not support video playback.</video>
-      {% else %}<div class="ratio ratio-16x9 rounded overflow-hidden"><iframe src="{{ lesson.video_url }}" title="Lesson video" allowfullscreen loading="lazy"></iframe></div>{% endif %}
-    </section>
-    {% endif %}
-    {% if lesson.notes_url %}
-    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>Lesson notes</h2>
-      {% if lesson.notes_url.lower().endswith('.pdf') %}<div class="ratio ratio-4x3 mb-3"><iframe src="{{ lesson.notes_url }}" title="PDF lesson notes" loading="lazy"></iframe></div>{% endif %}
-      <a class="btn btn-outline-primary" href="{{ lesson.notes_url }}" target="_blank" rel="noopener">View or download notes <i class="bi bi-box-arrow-up-right ms-1"></i></a>
-    </section>
-    {% endif %}
-    {% if lesson.diagram_url %}
-    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold">Diagram</h2><img class="lesson-diagram" src="{{ lesson.diagram_url }}" alt="Lesson diagram" loading="lazy" data-bs-toggle="modal" data-bs-target="#diagramModal"></section>
-    {% endif %}
-    {% if lesson.audio_url %}
-    <section class="lesson-resource mt-4"><h2 class="h5 fw-bold"><i class="bi bi-volume-up text-primary me-2"></i>Audio</h2><audio class="w-100" controls preload="none"><source src="{{ lesson.audio_url }}" type="audio/mpeg">Your browser does not support audio playback.</audio></section>
-    {% endif %}
-    {% if lesson.quiz_question %}
-    <section class="quiz-card mt-5"><div class="d-flex align-items-center gap-2 mb-2"><span class="quiz-icon"><i class="bi bi-patch-question"></i></span><h2 class="h5 fw-bold mb-0">Quick quiz</h2></div><p>{{ lesson.quiz_question }}</p><form method="post">{{ quiz_form.hidden_tag() }}<div class="input-group"><input class="form-control" name="answer" placeholder="Answer" required><button class="btn btn-primary" type="submit">Check</button></div></form></section>
-    {% endif %}
-    <div class="lesson-complete mt-4">
-      {% if lesson in current_user.completed_lessons %}<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Completed</span>{% else %}<form method="post" action="{{ url_for('learn.complete_lesson', subject_slug=subject.slug, lesson_id=lesson.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-success"><i class="bi bi-check2 me-1"></i>Mark as complete</button></form>{% endif %}
-    </div>
-    <div class="lesson-pager mt-4 pt-3 border-top">
-      {% if previous_lesson %}<a class="btn btn-outline-secondary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=previous_lesson.id) }}"><i class="bi bi-arrow-left me-1"></i>Previous</a>{% else %}<span></span>{% endif %}
-      {% if next_lesson %}<a class="btn btn-primary" href="{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=next_lesson.id) }}">Next lesson<i class="bi bi-arrow-right ms-2"></i></a>{% endif %}
-    </div>
-  </article>
-</div>
-{% if lesson.diagram_url %}<div class="modal fade" id="diagramModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Lesson diagram</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body text-center"><img class="img-fluid" src="{{ lesson.diagram_url }}" alt="Enlarged lesson diagram" loading="lazy"></div></div></div></div>{% endif %}
-{% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
-<div class="modal fade" id="bookingModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Book a 1-on-1 session</h2><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><a class="btn btn-primary w-100" href="mailto:support@anzerucentral.mw?subject=1-on-1%20tutoring%20request">Request a {{ subject.name }} session</a><p class="small text-muted mt-3 mb-0">Request only; not a confirmed booking.</p></div></div></div></div>
-{% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script><script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+<script src="{{ url_for('static', filename='js/netacad.js') }}" defer></script>
+{% endblock %}

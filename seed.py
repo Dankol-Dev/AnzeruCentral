@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from app import app
 from extensions import db
-from models import Lesson, LiveSession, Module, Subject, Track, User
+from models import Lesson, LiveSession, Module, Subject, Topic, Track, User
 from sqlalchemy import inspect, text
 
 IMAGE_ROOT = "https://images.unsplash.com/"
@@ -50,6 +50,40 @@ def ensure_lesson_duration_column():
             "ALTER TABLE lessons ADD COLUMN estimated_duration_minutes INTEGER NOT NULL DEFAULT 15"
         ))
         db.session.commit()
+
+
+def ensure_netacad_lesson_columns():
+    lesson_columns = {column["name"] for column in inspect(db.engine).get_columns("lessons")}
+    additions = {
+        "topic_id": "INTEGER",
+        "order_index": "INTEGER NOT NULL DEFAULT 1",
+        "hero_banner_image": "VARCHAR(500)",
+        "html_content": "TEXT",
+        "pdf_resource_url": "VARCHAR(500)",
+        "diagram_image_url": "VARCHAR(500)",
+    }
+    for name, column_type in additions.items():
+        if name not in lesson_columns:
+            db.session.execute(text(f"ALTER TABLE lessons ADD COLUMN {name} {column_type}"))
+    db.session.commit()
+
+
+def ensure_netacad_topics():
+    for subject in Subject.query.all():
+        for module_index, module in enumerate(subject.modules, start=1):
+            if not module.topics:
+                topic_title = f"{module_index}.1 {module.title}"
+                topic = Topic(module=module, title=topic_title, position=1)
+                db.session.add(topic)
+                db.session.flush()
+                for lesson_index, lesson in enumerate(module.lessons, start=1):
+                    lesson.topic_id = topic.id
+                    lesson.order_index = lesson_index
+            else:
+                for topic_index, topic in enumerate(module.topics, start=1):
+                    for lesson_index, lesson in enumerate(topic.lessons, start=1):
+                        lesson.order_index = lesson_index
+    db.session.commit()
 
 
 def _rebuild_sqlite_users_table(existing_columns):
@@ -252,6 +286,9 @@ def build_curriculum():
                 module = Module(subject=subject, title=module_name, position=module_index)
                 db.session.add(module)
                 db.session.flush()
+                topic = Topic(module=module, title=f"{module_index}.1 {module_name}", position=1)
+                db.session.add(topic)
+                db.session.flush()
                 position = 1
                 for title, lesson_module, content, answer in lesson_data:
                     if lesson_module != module_name:
@@ -259,9 +296,11 @@ def build_curriculum():
                     slug = f"{subject.slug}-{position}"
                     db.session.add(Lesson(
                         module=module,
+                        topic=topic,
                         title=title,
                         slug=slug,
                         position=position,
+                        order_index=position,
                         content=content if "<" in content else f"<p>{content}</p>",
                         quiz_question=f"Quick check: {title.split(':')[-1].strip()} — what is the key answer?",
                         quiz_options="",
@@ -290,7 +329,9 @@ if __name__ == "__main__":
         ensure_user_identity_columns()
         ensure_subject_visual_columns()
         ensure_lesson_duration_column()
+        ensure_netacad_lesson_columns()
         build_curriculum()
+        ensure_netacad_topics()
         build_admin()
         db.session.commit()
         print("Anzeru Central database seeded.")
