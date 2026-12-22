@@ -254,8 +254,9 @@ html[data-theme="dark"] .hero-section.bg-hero-main .btn-outline-secondary:hover 
 .track-card-banner {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  height: auto;
+  height: 165px;
+  min-height: 165px;
+  aspect-ratio: auto;
   overflow: hidden;
   object-fit: cover;
   background-position: center;
@@ -284,7 +285,7 @@ html[data-theme="dark"] .hero-section.bg-hero-main .btn-outline-secondary:hover 
 }
 
 .track-card .card-body {
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 1rem;
 }
 
 .track-card .card-body .mt-4 {

@@ -17,8 +17,14 @@
         <label class="btn" for="billing-termly">3 months</label>
       </fieldset>
     </header>
+    <nav class="section-pricing-tabs mb-4 d-flex flex-wrap justify-content-center gap-2" aria-label="Education section">
+      {% for track in tracks %}
+      <a class="btn {% if selected_track and track.id == selected_track.id %}btn-primary{% else %}btn-outline-primary{% endif %}" href="{{ url_for('learn.subscribe', track=track.slug) }}">{{ track.name }}</a>
+      {% endfor %}
+    </nav>
 
-    <div class="row g-4 align-items-center pricing-grid">
+    {% set languages = selected_track and ('language' in selected_track.slug or 'malawian' in selected_track.slug) %}
+    <div class="row g-4 align-items-center pricing-grid {% if languages %}justify-content-center{% endif %}">
       <div class="col-lg-4">
         <article class="pricing-card pricing-card-side h-100">
           <div class="pricing-card-heading">
@@ -44,12 +50,13 @@
         <article class="pricing-card pricing-card-featured h-100" data-pricing-plan="pro">
           <span class="pricing-popular">Most Popular</span>
           <div class="pricing-card-heading">
-            <p class="pricing-tier-label">Anzeru Pro</p>
+            <p class="pricing-tier-label">{% if languages %}Languages Self-Paced Pro{% else %}Self-Paced Pro{% endif %}</p>
             <h2 class="h3 fw-bold">Study without limits</h2>
             <p class="pricing-description">Complete self-paced access across all tracks</p>
           </div>
           <div class="pricing-cost">
-            <span class="pricing-amount pricing-dynamic-price" id="pricing-price-pro" data-monthly="MK 4,000" data-termly="Coming soon">MK 4,000</span>
+            {% set self_paced_price = selected_track.monthly_price_self_paced if selected_track and selected_track.monthly_price_self_paced else (2500 if languages else 4000) %}
+            <span class="pricing-amount pricing-dynamic-price" id="pricing-price-pro" data-monthly="{{ selected_track.currency if selected_track else 'MK' }} {{ "{:,}".format(self_paced_price) }}" data-termly="Coming soon">{{ selected_track.currency if selected_track else 'MK' }} {{ "{:,}".format(self_paced_price) }}</span>
             <span class="pricing-period pricing-dynamic-period" data-monthly="Per Month" data-termly="Per 3 Months">Per Month</span>
           </div>
           <ul class="pricing-features">
@@ -61,6 +68,7 @@
         </article>
       </div>
 
+      {% if not languages %}
       <div class="col-lg-4">
         <article class="pricing-card pricing-card-side h-100" data-pricing-plan="live">
           <div class="pricing-card-heading">
@@ -69,7 +77,8 @@
             <p class="pricing-description">For students wanting live 1-on-1 &amp; group classes</p>
           </div>
           <div class="pricing-cost">
-            <span class="pricing-amount pricing-dynamic-price" id="pricing-price-live" data-monthly="MK 10,000" data-termly="Coming soon">MK 10,000</span>
+            {% set live_price = selected_track.monthly_price_live if selected_track and selected_track.monthly_price_live else 10000 %}
+            <span class="pricing-amount pricing-dynamic-price" id="pricing-price-live" data-monthly="{{ selected_track.currency if selected_track else 'MK' }} {{ "{:,}".format(live_price) }}" data-termly="Coming soon">{{ selected_track.currency if selected_track else 'MK' }} {{ "{:,}".format(live_price) }}</span>
             <span class="pricing-period pricing-dynamic-period" data-monthly="Per Month" data-termly="Per 3 Months">Per Month</span>
           </div>
           <ul class="pricing-features">
@@ -80,6 +89,7 @@
           <button class="btn pricing-btn-secondary w-100 mt-auto" type="button" data-bs-toggle="modal" data-bs-target="#checkoutModal" data-plan-key="live" data-plan-label="Pro + Live Tutoring">Get Started</button>
         </article>
       </div>
+      {% endif %}
     </div>
   </div>
 </section>

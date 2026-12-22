@@ -18,18 +18,22 @@ py -3.11 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python seed.py
-$env:SECRET_KEY = "replace-this-with-a-long-random-value"
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_hex(32))"
 $env:FLASK_DEBUG = "1"
 python app.py
 ```
 
 Open <http://127.0.0.1:5000>. The SQLite database is created at `instance/anzeru_central.db`; uploaded assets are stored under `static/uploads/`.
 
-The seed command creates the starter curriculum and an administrator:
+The seed command creates the starter curriculum. It does not create or change an administrator account unless credentials are supplied securely:
 
+```powershell
+$env:ADMIN_EMAIL = "your-admin@example.com"
+$env:ADMIN_PASSWORD = "use-a-long-unique-password"
+python seed.py
+```
 
-
-Change the seeded administrator password before exposing the application beyond local development. Set `DATABASE_URL` to a SQLAlchemy-compatible PostgreSQL or MySQL URL to use another database.
+Set `SECRET_KEY` to a long random value outside local debug mode. Use `DATABASE_URL` to select PostgreSQL/MySQL in production.
 
 ## Tests
 

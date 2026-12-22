@@ -7,6 +7,40 @@
     <div><h1 class="h2 fw-bold mb-0">Hello, {{ current_user.name.split()[0] }}.</h1></div>
     {% if current_user.has_active_subscription %}<span class="badge text-bg-success fs-6 p-3"><i class="bi bi-stars me-2"></i>Pro Member</span>{% else %}<span class="badge trial-badge fs-6 p-3">{{ current_user.trial_days_remaining }} trial days remaining</span>{% endif %}
   </div>
+  <section class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 fw-bold mb-0">My education sections</h2></div>
+    <div class="coursera-grid coursera-grid-standard">
+      {% for enrollment in enrollments %}
+      <article class="side-card h-100">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h3 class="h5 fw-bold mb-2">{{ enrollment.track.name }}</h3>
+          {% if enrollment.subscription_status == 'ACTIVE' %}
+          <span class="badge text-bg-success">Pro Active</span>
+          {% elif enrollment.is_active %}
+          <span class="badge trial-badge">Trial: {{ enrollment.trial_days_remaining }} days left</span>
+          {% else %}
+          <span class="badge text-bg-secondary">Trial Expired — Renew</span>
+          {% endif %}
+        </div>
+        <a class="btn btn-outline-primary btn-sm mt-3" href="{{ url_for('learn.track', track_slug=enrollment.track.slug) }}">Open section</a>
+      </article>
+      {% endfor %}
+      {% if enrollments|length < tracks|length %}
+      <article class="side-card h-100 empty-state p-3">
+        <i class="bi bi-plus-circle"></i>
+        <h3 class="h6 fw-bold mt-2">Add Another Section</h3>
+        {% for track in tracks %}
+        {% if track not in enrollments|map(attribute='track')|list %}
+        <form method="post" action="{{ url_for('learn.enroll', track_id=track.id) }}" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-primary w-100">{{ track.name }}</button>
+        </form>
+        {% endif %}
+        {% endfor %}
+      </article>
+      {% endif %}
+    </div>
+  </section>
   <div class="row g-4">
     <div class="col-lg-8">
       <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 fw-bold mb-0">Your courses</h2><a href="{{ url_for('auth.home') }}#tracks" class="small text-decoration-none">Browse courses</a></div>

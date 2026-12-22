@@ -1,4 +1,8 @@
+import os
+import secrets
 from datetime import datetime, timedelta, timezone
+
+os.environ.setdefault("SECRET_KEY", "seed-only-" + secrets.token_hex(32))
 
 from app import app
 from extensions import db
@@ -50,6 +54,19 @@ def ensure_lesson_duration_column():
             "ALTER TABLE lessons ADD COLUMN estimated_duration_minutes INTEGER NOT NULL DEFAULT 15"
         ))
         db.session.commit()
+
+
+def ensure_track_pricing_columns():
+    track_columns = {column["name"] for column in inspect(db.engine).get_columns("tracks")}
+    additions = {
+        "monthly_price_self_paced": "INTEGER",
+        "monthly_price_live": "INTEGER",
+        "currency": "VARCHAR(10) NOT NULL DEFAULT 'MK'",
+    }
+    for name, column_type in additions.items():
+        if name not in track_columns:
+            db.session.execute(text(f"ALTER TABLE tracks ADD COLUMN {name} {column_type}"))
+    db.session.commit()
 
 
 def ensure_netacad_lesson_columns():
@@ -263,6 +280,16 @@ def build_curriculum():
             )
             db.session.add(track)
             db.session.flush()
+        if track.slug == "secondary-school" or track.slug == "secondary-education":
+            track.monthly_price_self_paced = 4000
+            track.monthly_price_live = 10000
+        elif track.slug == "computer-skills":
+            track.monthly_price_self_paced = 4000
+            track.monthly_price_live = 10000
+        elif track.slug == "malawian-languages" or track.slug == "malawian-local-languages":
+            track.monthly_price_self_paced = 2500
+            track.monthly_price_live = None
+        track.currency = "MK"
         for subject_name, subject_slug, description, supports_live in track_data["subjects"]:
             image_id, icon_class = SUBJECT_VISUALS[subject_slug]
             subject = Subject.query.filter_by(slug=subject_slug).first()
@@ -310,17 +337,25 @@ def build_curriculum():
 
 
 def build_admin():
-    admin = User.query.filter_by(email="admin@anzerucentral.mw").first()
+    admin_email = os.environ.get("ADMIN_EMAIL", "").strip()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "").strip()
+    if not admin_email or not admin_password:
+        print("Admin account was not changed or created. Set ADMIN_EMAIL and ADMIN_PASSWORD, then rerun seed.py.")
+        return
+    if len(admin_password) < 12:
+        raise RuntimeError("ADMIN_PASSWORD must be at least 12 characters.")
+
+    admin = User.query.filter_by(email=admin_email.lower()).first()
     if not admin:
         admin = User(
             name="Anzeru Administrator",
-            email="admin@anzerucentral.mw",
+            email=admin_email.lower(),
             role="admin",
             subscription_status="ACTIVE",
             trial_ends_at=datetime.now(timezone.utc) + timedelta(days=3650),
         )
-        admin.set_password("Admin123!")
         db.session.add(admin)
+    admin.set_password(admin_password)
 
 
 if __name__ == "__main__":
@@ -328,6 +363,7 @@ if __name__ == "__main__":
         db.create_all()
         ensure_user_identity_columns()
         ensure_subject_visual_columns()
+        ensure_track_pricing_columns()
         ensure_lesson_duration_column()
         ensure_netacad_lesson_columns()
         build_curriculum()
@@ -335,4 +371,5 @@ if __name__ == "__main__":
         build_admin()
         db.session.commit()
         print("Anzeru Central database seeded.")
-        print("Admin login: admin@anzerucentral.mw / Admin123!")
+        if os.environ.get("ADMIN_EMAIL") and os.environ.get("ADMIN_PASSWORD"):
+            print("Administrator credentials were updated from environment variables.")

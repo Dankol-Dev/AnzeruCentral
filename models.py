@@ -19,6 +19,12 @@ lesson_completions = db.Table(
     db.Column("completed_at", db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)),
 )
 
+enrollment_subjects = db.Table(
+    "enrollment_subjects",
+    db.Column("enrollment_id", db.Integer, db.ForeignKey("user_enrollments.id"), primary_key=True),
+    db.Column("subject_id", db.Integer, db.ForeignKey("subjects.id"), primary_key=True),
+)
+
 
 class User(UserMixin, db.Model):
     __tablename__ = "users"
@@ -37,6 +43,7 @@ class User(UserMixin, db.Model):
     subscription_ends_at = db.Column(db.DateTime)
     interests = db.relationship("Subject", secondary=user_interests, back_populates="interested_users")
     completed_lessons = db.relationship("Lesson", secondary=lesson_completions, back_populates="completed_by")
+    enrollments = db.relationship("UserEnrollment", back_populates="user", cascade="all, delete-orphan")
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -90,7 +97,54 @@ class Track(db.Model):
     description = db.Column(db.Text, nullable=False, default="")
     icon = db.Column(db.String(80), nullable=False, default="bi-book")
     supports_live_tutoring = db.Column(db.Boolean, nullable=False, default=False)
+    monthly_price_self_paced = db.Column(db.Integer, nullable=True)
+    monthly_price_live = db.Column(db.Integer, nullable=True)
+    currency = db.Column(db.String(10), nullable=False, default="MK")
     subjects = db.relationship("Subject", back_populates="track", cascade="all, delete-orphan")
+    enrollments = db.relationship("UserEnrollment", back_populates="track", cascade="all, delete-orphan")
+
+
+class UserEnrollment(db.Model):
+    __tablename__ = "user_enrollments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    track_id = db.Column(db.Integer, db.ForeignKey("tracks.id"), nullable=False, index=True)
+    enrolled_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    trial_ends_at = db.Column(db.DateTime, nullable=False)
+    plan_type = db.Column(db.String(30), nullable=False, default="FREE_TRIAL")
+    subscription_status = db.Column(db.String(20), nullable=False, default="TRIAL")
+    subscription_expires_at = db.Column(db.DateTime)
+    selected_subject_ids = db.Column(db.JSON, nullable=False, default=list)
+    user = db.relationship("User", back_populates="enrollments")
+    track = db.relationship("Track", back_populates="enrollments")
+    selected_subjects = db.relationship("Subject", secondary=enrollment_subjects)
+
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "track_id", name="uq_user_track_enrollment"),
+    )
+
+    @property
+    def is_active(self):
+        now = datetime.now(timezone.utc)
+        if self.subscription_status == "ACTIVE" and (
+            self.subscription_expires_at is None or
+            (self.subscription_expires_at.replace(tzinfo=timezone.utc) if self.subscription_expires_at.tzinfo is None else self.subscription_expires_at) > now
+        ):
+            return True
+        expiry = self.trial_ends_at
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        return self.subscription_status in {"TRIAL", "FREE_TRIAL"} and now <= expiry
+
+    @property
+    def trial_days_remaining(self):
+        if self.subscription_status == "ACTIVE":
+            return None
+        expiry = self.trial_ends_at
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        return max(0, ceil((expiry - datetime.now(timezone.utc)).total_seconds() / 86400))
 
 
 class Subject(db.Model):

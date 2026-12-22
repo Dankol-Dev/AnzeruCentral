@@ -1,4 +1,5 @@
 import os
+import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -8,8 +9,19 @@ from extensions import csrf, db, login_manager
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
+    configured_secret = os.environ.get("SECRET_KEY")
+    insecure_secrets = {"dev-change-this-secret", "replace-this-with-a-long-random-value", "test-key"}
+    if test_config and test_config.get("TESTING"):
+        configured_secret = test_config.get("SECRET_KEY", "test-only-secret")
+    elif not configured_secret:
+        if os.environ.get("FLASK_DEBUG") == "1":
+            configured_secret = secrets.token_hex(32)
+        else:
+            raise RuntimeError("SECRET_KEY environment variable is required outside Flask debug mode.")
+    elif configured_secret in insecure_secrets:
+        raise RuntimeError("SECRET_KEY is using an insecure placeholder value.")
     app.config.from_mapping(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-change-this-secret"),
+        SECRET_KEY=configured_secret,
         SQLALCHEMY_DATABASE_URI=os.environ.get(
             "DATABASE_URL",
             "sqlite:///" + str(Path(app.instance_path) / "anzeru_central.db"),
@@ -75,7 +87,10 @@ def create_app(test_config=None):
     return app
 
 
-app = create_app()
+app = None
+if os.environ.get("SECRET_KEY") or os.environ.get("FLASK_DEBUG") == "1":
+    app = create_app()
 
 if __name__ == "__main__":
+    app = create_app()
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

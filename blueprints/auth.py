@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -17,7 +17,7 @@ from forms import (
     RegisterForm,
     normalize_regional_phone,
 )
-from models import Subject, Track, User
+from models import Subject, Track, User, UserEnrollment
 
 auth_bp = Blueprint("auth", __name__)
 MAX_AVATAR_BYTES = 2 * 1024 * 1024
@@ -26,7 +26,12 @@ AVATAR_PREFIX = "/static/uploads/avatars/"
 
 def _safe_next_url():
     candidate = request.args.get("next") or session.pop("redirect_after_login", "")
-    if not candidate or not candidate.startswith("/") or candidate.startswith("//"):
+    if (
+        not candidate
+        or not candidate.startswith("/")
+        or candidate.startswith("//")
+        or "\\" in candidate
+    ):
         return None
     if urlsplit(candidate).scheme or urlsplit(candidate).netloc:
         return None
@@ -101,8 +106,8 @@ def register():
     if current_user.is_authenticated:
         return redirect(_safe_next_url() or url_for("learn.dashboard"))
     form = RegisterForm()
-    subjects = Subject.query.join(Subject.track).order_by(Track.name, Subject.name).all()
-    form.interests.choices = [(subject.id, f"{subject.track.name} · {subject.name}") for subject in subjects]
+    tracks = Track.query.order_by(Track.name).all()
+    form.sections.choices = [(track.id, track.name) for track in tracks]
 
     if form.validate_on_submit():
         email = (form.email.data or "").strip().lower() or None
@@ -117,14 +122,13 @@ def register():
             duplicate = True
 
         if not duplicate:
-            selected = Subject.query.filter(Subject.id.in_(form.interests.data)).all()
+            selected_track_id = form.sections.data
             user = User(
                 name=form.name.data.strip(),
                 email=email,
                 phone_country_code=form.phone_country_code.data if phone_number else None,
                 phone_number=phone_number,
                 trial_ends_at=User.trial_expiry(),
-                interests=selected,
             )
             user.set_password(form.password.data)
             db.session.add(user)
@@ -134,10 +138,20 @@ def register():
                 db.session.rollback()
                 flash("An account already uses that email or mobile number.", "danger")
             else:
+                enrolled = UserEnrollment(
+                    user_id=user.id,
+                    track_id=selected_track_id,
+                    enrolled_at=datetime.now(timezone.utc),
+                    trial_ends_at=datetime.now(timezone.utc) + timedelta(days=7),
+                    plan_type="FREE_TRIAL",
+                    subscription_status="TRIAL",
+                )
+                db.session.add(enrolled)
+                db.session.commit()
                 login_user(user)
                 flash("Your 7-day trial has started.", "success")
                 return redirect(_safe_next_url() or url_for("learn.dashboard"))
-    return render_template("auth/register.html", form=form, subjects=subjects)
+    return render_template("auth/register.html", form=form, tracks=tracks)
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])

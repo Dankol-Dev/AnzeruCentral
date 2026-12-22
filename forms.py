@@ -22,10 +22,10 @@ PHONE_COUNTRY_RULES = {
     "+258": ("Mozambique", ("84", "82", "86", "87")),
 }
 PHONE_COUNTRY_CHOICES = [
-    ("+265", "🇲🇼 Malawi (+265)"),
-    ("+260", "🇿🇲 Zambia (+260)"),
-    ("+27", "🇿🇦 South Africa (+27)"),
-    ("+258", "🇲🇿 Mozambique (+258)"),
+    ("+265", "Malawi (+265)"),
+    ("+260", "Zambia (+260)"),
+    ("+27", "South Africa (+27)"),
+    ("+258", "Mozambique (+258)"),
 ]
 
 
@@ -80,7 +80,11 @@ class RegisterForm(FlaskForm):
     confirm_password = PasswordField(
         "Confirm password", validators=[DataRequired(), EqualTo("password", message="Passwords must match.")]
     )
-    interests = SelectMultipleField("Choose subjects", coerce=int, validators=[DataRequired(message="Choose at least one subject.")])
+    sections = SelectField(
+        "Section",
+        coerce=int,
+        validators=[DataRequired(message="Choose one education section.")],
+    )
     submit = SubmitField("Create free account")
 
     def validate(self, extra_validators=None):
@@ -102,7 +106,7 @@ class ProfileForm(FlaskForm):
     phone_country_code = SelectField(
         "Country code", choices=PHONE_COUNTRY_CHOICES, default="+265", validators=[DataRequired()]
     )
-    phone_number = StringField("Mobile phone number", validators=[Optional(), Length(max=40)])
+    phone_number = StringField("Phone number", validators=[Optional(), Length(max=40)])
     bio = StringField("School or city", validators=[Optional(), Length(max=150)])
     interests = SelectMultipleField(
         "Learning interests", coerce=int, validators=[DataRequired(message="Choose at least one subject.")]

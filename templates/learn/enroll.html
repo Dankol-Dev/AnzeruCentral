@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Enroll in {{ track.name }} · Anzeru Central{% endblock %}
+{% block content %}
+<div class="container py-5"><div class="row justify-content-center"><div class="col-lg-7">
+  <section class="paywall-card text-center">
+    <span class="paywall-icon"><i class="bi bi-journal-plus"></i></span>
+    <h1 class="h2 fw-bold mt-3">Enroll in {{ track.name }}</h1>
+    <p class="text-secondary lead">Start a 7-day free trial for this education section.</p>
+    <form method="post" action="{{ url_for('learn.enroll', track_id=track.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-lg">Start 7-Day Free Trial</button>
+    </form>
+  </section>
+</div></div></div>
+{% endblock %}

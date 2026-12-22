@@ -27,24 +27,24 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 2rem;
+  padding: 1.25rem 1.5rem;
   color: var(--pricing-heading);
   background: var(--pricing-card);
   border: 1px solid var(--pricing-border);
-  border-radius: 20px;
+  border-radius: 14px;
   box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
 }
 .pricing-card > *:not(.pricing-popular) { position: relative; z-index: 1; }
 .pricing-card-side { min-height: 100%; }
 .pricing-card-featured {
-  padding: 2.75rem 2rem;
+  padding: 1.75rem 1.5rem 1.25rem;
   background:
     radial-gradient(circle at top, rgba(245, 158, 11, .10), transparent 65%),
     #fff;
-  border: 2px solid #D97706;
+  border: 1px solid #D97706;
   box-shadow: 0 16px 36px rgba(15, 23, 42, .12);
 }
-.pricing-card-heading { min-height: 142px; }
+.pricing-card-heading { min-height: 0; }
 .pricing-tier-label { margin-bottom: .6rem; }
 .pricing-description { min-height: 3rem; margin-bottom: 0; }
 .pricing-cost { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem; margin: .5rem 0 1.25rem; }
@@ -150,11 +150,11 @@ html[data-theme="dark"] .pricing-card {
 }
 
 html[data-theme="dark"] .pricing-card-featured {
-  padding: 2.75rem 2rem;
+  padding: 1.75rem 1.5rem 1.25rem;
   background:
     radial-gradient(circle at top, rgba(253, 224, 104, .14), transparent 65%),
     #161619;
-  border: 1.5px solid #E5A93C;
+  border: 1px solid #E5A93C;
 }
 
 html[data-theme="dark"] .pricing-popular {
@@ -203,8 +203,7 @@ html[data-theme="dark"] .pricing-checkout {
 }
 
 @media (max-width: 991.98px) {
-  .pricing-card-heading { min-height: 0; }
-  .pricing-card-featured { padding-top: 2.5rem; }
+  .pricing-card-featured { padding-top: 1.75rem; }
 }
 
 @media (max-width: 575.98px) {

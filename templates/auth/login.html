@@ -4,9 +4,9 @@
 <div class="container-fluid auth-page px-0"><div class="row g-0 min-vh-75">
   <div class="col-lg-5 d-none d-lg-flex"><div class="auth-banner bg-auth-study"><span class="auth-kicker">ANZERU CENTRAL</span><h2>Welcome back</h2></div></div>
   <div class="col-lg-7 d-flex align-items-center justify-content-center px-3 py-5">
-  <div class="col-md-8 col-xl-6">
+  <div class="auth-form-wrap">
   <div class="form-card">
-    <div class="text-center mb-4"><span class="form-icon"><i class="bi bi-person-lock"></i></span><h1 class="h2 fw-bold mt-3">Log in</h1></div>
+    <div class="text-center mb-4"><img class="auth-brand-logo" src="{{ url_for('static', filename='images/anzeru-central-logo.png') }}" alt="Anzeru Central"><h1 class="h2 fw-bold mt-3">Log in</h1></div>
     <form method="post">{{ form.hidden_tag() }}
       <div class="mb-3">
         {{ form.identifier.label(class="form-label fw-semibold") }}

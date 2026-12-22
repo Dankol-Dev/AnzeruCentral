@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from app import create_app
 from extensions import db
 from forms import normalize_regional_phone
-from models import Lesson, MediaAsset, Module, Subject, Topic, Track, User
+from models import Lesson, MediaAsset, Module, Subject, Topic, Track, User, UserEnrollment
 
 
 class AnzeruAppTests(unittest.TestCase):
@@ -38,6 +38,7 @@ class AnzeruAppTests(unittest.TestCase):
         db.session.add_all([track, subject, module])
         db.session.flush()
         self.subject_id = subject.id
+        self.track_id = track.id
         self.lesson_ids = []
         for position in range(1, 4):
             lesson = Lesson(
@@ -59,6 +60,16 @@ class AnzeruAppTests(unittest.TestCase):
         )
         self.student.set_password("test-password")
         db.session.add(self.student)
+        db.session.flush()
+        self.student.enrollments.append(UserEnrollment(
+            track=track,
+            enrolled_at=datetime.now(timezone.utc),
+            trial_ends_at=self.student.trial_ends_at,
+            plan_type="FREE_TRIAL",
+            subscription_status="TRIAL",
+            selected_subject_ids=[subject.id],
+            selected_subjects=[subject],
+        ))
         db.session.commit()
         self.client = self.app.test_client()
 
@@ -79,7 +90,7 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(third.status_code, 402)
         self.assertIn(b"free trial has ended", third.data.lower())
-        self.assertIn(b'href="/subscribe"', third.data)
+        self.assertIn(b"/subscribe?track=", third.data)
 
     def test_homepage_renders_seeded_track_navigation(self):
         response = self.client.get("/")
@@ -149,6 +160,14 @@ class AnzeruAppTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "/dashboard")
+        self.client.post("/logout")
+
+        backslash_response = self.client.post("/login?next=/%5C%5Cexample.com", data={
+            "identifier": "learner@example.com",
+            "password": "test-password",
+        })
+        self.assertEqual(backslash_response.status_code, 302)
+        self.assertEqual(backslash_response.headers["Location"], "/dashboard")
 
     def test_homepage_hero_has_no_preview_card_and_centers_content(self):
         response = self.client.get("/")
@@ -246,21 +265,34 @@ class AnzeruAppTests(unittest.TestCase):
         self.assertIn("netacad-topic-hero", page)
         self.assertIn("Mark as Complete &amp; Continue", page)
 
-    def test_registration_saves_interests_and_starts_a_seven_day_trial(self):
+    def test_registration_requires_one_section_and_starts_a_seven_day_trial(self):
         registration_page = self.client.get("/register")
         self.assertEqual(registration_page.status_code, 200)
+        page = registration_page.get_data(as_text=True)
+        self.assertIn('type="radio"', page)
+        self.assertNotIn("Favorite subjects", page)
 
-        response = self.client.post("/register", data={
+        registration_data = {
             "name": "New Learner",
             "email": "new@example.com",
             "password": "secure-password",
             "confirm_password": "secure-password",
-            "interests": [str(self.subject_id)],
+        }
+        missing_section = self.client.post("/register", data=registration_data)
+        self.assertEqual(missing_section.status_code, 200)
+        self.assertIn(b"Choose one education section.", missing_section.data)
+
+        response = self.client.post("/register", data={
+            **registration_data,
+            "sections": str(self.track_id),
         })
 
         self.assertEqual(response.status_code, 302)
         learner = User.query.filter_by(email="new@example.com").one()
-        self.assertEqual([subject.id for subject in learner.interests], [self.subject_id])
+        self.assertEqual(learner.interests, [])
+        self.assertEqual(len(learner.enrollments), 1)
+        self.assertEqual(learner.enrollments[0].track_id, self.track_id)
+        self.assertEqual(learner.enrollments[0].selected_subject_ids, [])
         self.assertGreaterEqual(learner.trial_days_remaining, 6)
 
     def test_phone_registration_normalizes_local_number_and_allows_phone_login(self):
@@ -271,7 +303,7 @@ class AnzeruAppTests(unittest.TestCase):
             "phone_number": "0991234567",
             "password": "secure-password",
             "confirm_password": "secure-password",
-            "interests": [str(self.subject_id)],
+            "sections": str(self.track_id),
         })
 
         self.assertEqual(response.status_code, 302)
@@ -296,7 +328,7 @@ class AnzeruAppTests(unittest.TestCase):
             "phone_number": "0991234567",
             "password": "secure-password",
             "confirm_password": "secure-password",
-            "interests": [str(self.subject_id)],
+            "sections": str(self.track_id),
         })
         self.assertEqual(duplicate_response.status_code, 200)
         self.assertIn(b"An account with this mobile number already exists.", duplicate_response.data)
@@ -321,7 +353,7 @@ class AnzeruAppTests(unittest.TestCase):
             "phone_number": "",
             "password": "secure-password",
             "confirm_password": "secure-password",
-            "interests": [str(self.subject_id)],
+            "sections": str(self.track_id),
         })
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Enter an email address or mobile number.", response.data)
@@ -398,10 +430,31 @@ class AnzeruAppTests(unittest.TestCase):
             "interests": [str(self.subject_id)],
             "avatar": (BytesIO(b"\x89PNG\r\n\x1a\n" + b"x" * (2 * 1024 * 1024)), "large.png"),
         }, content_type="multipart/form-data")
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Profile pictures must be no larger than 2 MB.", response.data)
+        request_stream = response.request.environ["wsgi.input"]
+        try:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"Profile pictures must be no larger than 2 MB.", response.data)
+        finally:
+            response.close()
+            request_stream.close()
 
     def test_admin_pages_render_for_an_administrator(self):
+        second_track = Track(name="Computer Skills", slug="computer-skills", supports_live_tutoring=False)
+        second_subject = Subject(
+            name="Digital Literacy",
+            slug="digital-literacy",
+            track=second_track,
+        )
+        second_module = Module(subject=second_subject, title="Getting Started", position=1)
+        db.session.add(Lesson(
+            module=second_module,
+            title="Computer Basics",
+            slug="computer-basics",
+            position=1,
+            content="",
+        ))
+        db.session.add(second_track)
+
         admin = User(
             name="Admin User",
             email="admin@example.com",
@@ -428,6 +481,25 @@ class AnzeruAppTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
+
+        expected_category_counts = {
+            "tracks": 1,
+            "subjects": 2,
+            "modules": 2,
+            "lessons": 2,
+        }
+        expected_category_names = {
+            "tracks": ["Education sections"],
+            "subjects": ["Secondary School", "Computer Skills"],
+            "modules": ["Physics &amp; Chemistry", "Digital Literacy"],
+            "lessons": ["Physics", "Getting Started"],
+        }
+        for kind, expected_count in expected_category_counts.items():
+            page = self.client.get(f"/admin/content/{kind}").get_data(as_text=True)
+            with self.subTest(kind=kind):
+                self.assertEqual(page.count("admin-content-category"), expected_count)
+                for category_name in expected_category_names[kind]:
+                    self.assertIn(category_name, page)
 
         db.session.add_all([
             MediaAsset(title="Physics introduction", category="videos", filename="physics-intro.mp4"),
@@ -475,6 +547,16 @@ class AnzeruAppTests(unittest.TestCase):
         module = Module(title="Greetings", subject=language_subject, position=1)
         lesson = Lesson(module=module, title="Hello", slug="hello", position=1, content="<p>Moni.</p>")
         db.session.add_all([language_track, language_subject, module, lesson])
+        db.session.commit()
+        self.student.enrollments.append(UserEnrollment(
+            track=language_track,
+            enrolled_at=datetime.now(timezone.utc),
+            trial_ends_at=datetime.now(timezone.utc) + timedelta(days=7),
+            plan_type="FREE_TRIAL",
+            subscription_status="TRIAL",
+            selected_subject_ids=[language_subject.id],
+            selected_subjects=[language_subject],
+        ))
         db.session.commit()
         self.client.post("/login", data={"identifier": "learner@example.com", "password": "test-password"})
         cards_response = self.client.get("/tracks/local-languages")

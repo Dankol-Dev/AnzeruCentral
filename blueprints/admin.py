@@ -110,8 +110,45 @@ def content(kind, item_id=None):
         flash(f"{label.title()} saved.", "success")
         return redirect(url_for("admin.content", kind=kind))
 
-    rows = model.query.order_by(model.id.desc()).all()
-    return render_template("admin/content.html", kind=kind, label=label, item=item, form=form, rows=rows)
+    if kind == "tracks":
+        rows = Track.query.order_by(Track.name).all()
+        groups = [{"title": "Education sections", "context": None, "rows": rows}]
+    else:
+        if kind == "subjects":
+            rows = Subject.query.join(Track).order_by(Track.name, Subject.name).all()
+        elif kind == "modules":
+            rows = Module.query.join(Subject).join(Track).order_by(
+                Track.name, Subject.name, Module.position, Module.title
+            ).all()
+        else:
+            rows = Lesson.query.join(Module).join(Subject).join(Track).order_by(
+                Track.name, Subject.name, Module.position, Lesson.position, Lesson.title
+            ).all()
+
+        groups = []
+        groups_by_parent = {}
+        for row in rows:
+            if kind == "subjects":
+                parent_id = row.track_id
+                title = row.track.name
+                context = None
+            elif kind == "modules":
+                parent_id = row.subject_id
+                title = row.subject.name
+                context = row.subject.track.name
+            else:
+                parent_id = row.module_id
+                title = row.module.title
+                context = f"{row.module.subject.track.name} · {row.module.subject.name}"
+
+            group = groups_by_parent.get(parent_id)
+            if group is None:
+                group = {"title": title, "context": context, "rows": []}
+                groups_by_parent[parent_id] = group
+                groups.append(group)
+            group["rows"].append(row)
+
+    return render_template("admin/content.html", kind=kind, label=label, item=item, form=form, groups=groups)
 
 
 @admin_bp.route("/curriculum", methods=["GET", "POST"])

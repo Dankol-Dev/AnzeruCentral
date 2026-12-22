@@ -12,7 +12,7 @@
   <aside class="netacad-sidebar d-none d-lg-flex" id="netacadSidebar">
     <div class="netacad-sidebar-header">
       <div class="netacad-mode-row">
-        {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+        {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring and section_enrollment and section_enrollment.plan_type == 'LIVE_TUTORING_PRO' %}
         <div class="netacad-mode-switch" aria-label="Learning mode">
           <button class="active" type="button" data-mode="pace"><i class="bi bi-book"></i> Self-paced</button>
           <button type="button" data-mode="live"><i class="bi bi-camera-video"></i> Live</button>
@@ -65,7 +65,7 @@
               </button>
               <div class="collapse {% if topic_item.lessons and topic_item.lessons[0].id == lesson.id %}show{% endif %}" id="topic-{{ topic_item.id }}">
                 {% for sublesson in topic_item.lessons %}
-                {% set locked = not current_user.has_active_subscription and current_user.trial_expired and sublesson not in lessons[:2] %}
+                {% set locked = section_enrollment and not section_enrollment.is_active and sublesson not in lessons[:2] %}
                 {% set sub_number = module_item.position ~ '.' ~ topic_item.position ~ '.' ~ sublesson.order_index %}
                 <a class="netacad-sublesson {% if sublesson.id == lesson.id %}active{% endif %} {% if locked %}locked{% endif %}" href="{% if locked %}{{ url_for('learn.subscribe') }}{% else %}{{ url_for('learn.lesson', subject_slug=subject.slug, lesson_id=sublesson.id) }}{% endif %}" data-outline-item>
                   {% if sublesson in current_user.completed_lessons %}<i class="bi bi-check-circle-fill status completed"></i>{% elif sublesson.id == lesson.id %}<i class="bi bi-record-circle-fill status active"></i>{% elif locked %}<i class="bi bi-lock-fill status"></i>{% else %}<i class="bi bi-circle status"></i>{% endif %}
@@ -128,7 +128,7 @@
         <button type="button" id="readerThemeToggle" aria-label="Toggle theme"><i class="bi bi-sun-fill"></i></button>
       </div>
     </header>
-    {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring %}
+    {% if subject.track.supports_live_tutoring and subject.supports_live_tutoring and section_enrollment and section_enrollment.plan_type == 'LIVE_TUTORING_PRO' %}
     <section class="netacad-live-panel d-none" id="netacadLivePanel">
       <h2 class="h5 fw-bold">Live tutoring sessions</h2>
       {% for live in sessions %}
@@ -149,7 +149,7 @@
 
     <div class="netacad-reader-scroll" id="readerScroll">
       {% for sublesson in lessons %}
-      {% set locked = not current_user.has_active_subscription and current_user.trial_expired and sublesson not in lessons[:2] %}
+      {% set locked = section_enrollment and not section_enrollment.is_active and sublesson not in lessons[:2] %}
       {% set module_index = namespace(value=1) %}
       {% set topic_number = namespace(value=1) %}
       {% set sub_number = namespace(value=1) %}
