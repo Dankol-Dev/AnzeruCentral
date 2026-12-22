@@ -41,6 +41,10 @@ In **Project Settings → Environment Variables**, set `SECRET_KEY` to a long ra
 
 Set `DATABASE_URL` to a persistent hosted database for production. Vercel's local filesystem is ephemeral, so the default SQLite database and locally stored uploads are not durable across deployments or function instances.
 
+## Deploy on Render
+
+Use `pip install -r requirements.txt` as the build command and `gunicorn app:app --bind 0.0.0.0:$PORT` as the start command. Set `SECRET_KEY` in the Render service's environment variables to a long random value. Set `DATABASE_URL` to a persistent database for production; instance-local SQLite and uploads are not durable across deploys. The `python app.py` fallback also binds to `0.0.0.0` and uses Render's `PORT` when available.
+
 ## Tests
 
 ```powershell
