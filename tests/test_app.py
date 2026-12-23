@@ -510,11 +510,36 @@ class AnzeruAppTests(unittest.TestCase):
         admin.set_password("admin-password")
         db.session.add(admin)
         db.session.commit()
-        self.client.post("/login", data={"identifier": "admin@example.com", "password": "admin-password"})
+        login_response = self.client.post("/login", data={
+            "identifier": "admin@example.com",
+            "password": "admin-password",
+            "next": "/dashboard",
+        })
+        self.assertEqual(login_response.status_code, 302)
+        self.assertEqual(login_response.headers["Location"], "/admin/")
 
         admin_page = self.client.get("/admin/")
         self.assertIn(b'class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/admin/"', admin_page.data)
+        self.assertIn(b"Admin dashboard", admin_page.data)
+        self.assertNotIn(b"My dashboard", admin_page.data)
+        self.assertNotIn(b'placeholder="Find a subject..."', admin_page.data)
         self.assertEqual(self.client.get("/home").headers["Location"], "/admin/")
+        root_response = self.client.get("/")
+        self.assertEqual(root_response.headers["Location"], "/home")
+        for path in (
+            "/dashboard",
+            "/tracks/secondary-school",
+            "/search?q=physics",
+            "/subscribe",
+            "/upgrade",
+            "/learn/physics-chemistry",
+            "/profile",
+            "/register",
+        ):
+            with self.subTest(admin_path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.headers["Location"], "/admin/")
 
         for path in (
             "/admin/",

@@ -24,6 +24,16 @@ MAX_AVATAR_BYTES = 2 * 1024 * 1024
 AVATAR_PREFIX = "/static/uploads/avatars/"
 
 
+@auth_bp.before_request
+def keep_admin_in_admin_area():
+    if (
+        current_user.is_authenticated
+        and current_user.is_admin
+        and request.endpoint in {"auth.register", "auth.profile"}
+    ):
+        return redirect(url_for("admin.dashboard"))
+
+
 def _safe_next_url():
     candidate = request.args.get("next") or session.pop("redirect_after_login", "")
     if (
@@ -157,6 +167,8 @@ def register():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
+        if current_user.is_admin:
+            return redirect(url_for("admin.dashboard"))
         return redirect(_safe_next_url() or url_for("learn.dashboard"))
     form = LoginForm()
     if form.validate_on_submit():
@@ -172,6 +184,8 @@ def login():
                 user = db.session.scalar(select(User).where(User.phone_number == phone_number))
         if user and user.check_password(form.password.data):
             login_user(user)
+            if user.is_admin:
+                return redirect(url_for("admin.dashboard"))
             next_url = _safe_next_url()
             return redirect(next_url or url_for("learn.dashboard"))
         flash("Email, mobile number, or password was not recognised.", "danger")

@@ -14,6 +14,12 @@ from wtforms.validators import DataRequired
 learn_bp = Blueprint("learn", __name__)
 
 
+@learn_bp.before_request
+def keep_admin_in_admin_area():
+    if current_user.is_authenticated and current_user.is_admin and request.endpoint != "learn.my_home":
+        return redirect(url_for("admin.dashboard"))
+
+
 class QuizForm(FlaskForm):
     answer = StringField("Your answer", validators=[DataRequired()])
     submit = SubmitField("Check answer")
